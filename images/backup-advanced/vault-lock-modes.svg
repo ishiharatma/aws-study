@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="345" viewBox="0 0 980 345" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="980" height="345" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="arrPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">Vault Lock の 2 つのモード</text>
+<line x1="200" y1="80" x2="200" y2="280" stroke="#1f2937" stroke-width="1.5"/>
+<text x="200" y="74" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">Vault Lock を設定</text>
+<text x="40" y="135" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">ガバナンス</text>
+<rect x="200" y="112" width="730" height="36" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="565.0" y="135" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">十分な IAM 権限があれば、いつでも解除・変更できる</text>
+<text x="40" y="245" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">コンプライアンス</text>
+<rect x="200" y="222" width="220" height="36" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="310.0" y="245" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">猶予期間（最小 3 日）</text>
+<rect x="420" y="222" width="510" height="36" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="675.0" y="245" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">AWS を含め誰も解除・変更できない（元に戻せない）</text>
+<line x1="420" y1="200" x2="420" y2="280" stroke="#dc2626" stroke-width="2.5"/>
+<text x="420" y="194" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">ロック確定</text>
+<text x="310.0" y="280" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">この間は解除・変更できる</text>
+<text x="40" y="327" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">※ ロックが有効な間は、ボールト内の復旧ポイントを保持期間が終わるまで削除できない</text>
+</svg>

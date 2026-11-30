@@ -1,0 +1,378 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>AWS Backup の保持期間設計</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="backup-retention-design"
+                  title="AWS Backup の保持期間設計"
+                  environment="web"
+                  feedback-link="">
+    
+      <google-codelab-step label="☘️ はじめに" duration="0">
+        <p>本ページは、AWS に関する個人の勉強および勉強会で使用することを目的に、AWS ドキュメントなどを参照し作成しておりますが、記載の誤り等が含まれる場合がございます。</p>
+<p>最新の情報については、AWS 公式ドキュメントをご参照ください。</p>
+<p>法令に関する記述は公開資料をもとに整理したもので、法的な助言ではありません。自社に適用される保存期間は、法務部門や顧問の専門家に確認してください。</p>
+<p>バックアッププラン、ボールト、Vault Lock などの基本は <a href="./backup-overview.md" target="_blank">AWS Backup 概要</a> と <a href="./backup-advanced.md" target="_blank">AWS Backup 応用</a> を先に確認してください。</p>
+<p>この記事の結論は次の 3 点です。</p>
+<ul>
+<li>法令が定める 3〜10 年の保存期間は、帳簿やログといった記録に対するものです。バックアップではなく、S3 などに書き出したデータの保管で満たします</li>
+<li>バックアップの保持期間は「潜伏期間 + 調査期間 + 8 日」以上にし、個人情報の削除要件とコストを上限にします。8 日は週次バックアップの曜日のずれの分です。今回は 60 + 15 + 8 = 83 日と置き、週次 13 世代（91 日）としました</li>
+<li>保持期間を設定しても、期間中に消されれば復旧できません。Vault Lock のコンプライアンスモードと KMS キーの保護で、誰も消せない状態にします</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="👀 Contents" duration="0">
+        <ul>
+<li><a href="#91-%E6%97%A5%E3%81%AF%E3%81%A9%E3%81%93%E3%81%8B%E3%82%89%E6%9D%A5%E3%81%9F%E3%81%AE%E3%81%8B" target="_blank">「91 日」はどこから来たのか</a></li>
+<li><a href="#%E6%B3%95%E4%BB%A4%E3%81%8C%E6%B1%BA%E3%82%81%E3%81%A6%E3%81%84%E3%82%8B%E3%81%AE%E3%81%AF%E8%A8%98%E9%8C%B2%E3%81%AE%E4%BF%9D%E5%AD%98%E6%9C%9F%E9%96%93" target="_blank">法令が決めているのは「記録」の保存期間</a><ul>
+<li><a href="#%E4%B8%BB%E3%81%AA%E4%BF%9D%E5%AD%98%E6%9C%9F%E9%96%93" target="_blank">主な保存期間</a></li>
+<li><a href="#%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%A7%E6%BA%80%E3%81%9F%E3%81%99%E3%81%8B%E4%BF%9D%E7%AE%A1%E3%81%A7%E6%BA%80%E3%81%9F%E3%81%99%E3%81%8B" target="_blank">バックアップで満たすか、保管で満たすか</a></li>
+<li><a href="#%E5%80%8B%E4%BA%BA%E6%83%85%E5%A0%B1%E3%81%AF%E4%B8%8A%E9%99%90%E5%81%B4%E3%81%AE%E5%88%B6%E7%B4%84%E3%81%AB%E3%81%AA%E3%82%8B" target="_blank">個人情報は上限側の制約になる</a></li>
+</ul>
+</li>
+<li><a href="#%E3%83%A9%E3%83%B3%E3%82%B5%E3%83%A0%E3%82%A6%E3%82%A7%E3%82%A2%E3%81%AE%E6%BD%9C%E4%BC%8F%E6%9C%9F%E9%96%93" target="_blank">ランサムウェアの潜伏期間</a></li>
+<li><a href="#%E5%BF%85%E8%A6%81%E3%81%AA%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%82%92%E8%A8%88%E7%AE%97%E3%81%99%E3%82%8B" target="_blank">必要な保持期間を計算する</a><ul>
+<li><a href="#%E9%80%B1%E6%AC%A1%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%AE%E6%9B%9C%E6%97%A5%E3%81%AE%E3%81%9A%E3%82%8C" target="_blank">週次バックアップの曜日のずれ</a></li>
+<li><a href="#91-%E6%97%A5%E3%81%AE%E5%86%85%E8%A8%B3" target="_blank">91 日の内訳</a></li>
+</ul>
+</li>
+<li><a href="#%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%82%92%E5%89%8A%E9%99%A4%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84%E3%82%82%E3%81%AE%E3%81%AB%E3%81%99%E3%82%8B" target="_blank">保持期間を「削除できない」ものにする</a></li>
+<li><a href="#%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E7%A8%AE%E9%A1%9E%E3%81%94%E3%81%A8%E3%81%AE%E4%BF%9D%E6%8C%81%E8%A8%AD%E8%A8%88" target="_blank">データの種類ごとの保持設計</a></li>
+<li><a href="#%E6%A4%9C%E7%9F%A5%E3%81%97%E3%81%9F%E3%82%89%E6%9C%80%E5%88%9D%E3%81%AB%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%82%92%E5%BB%B6%E3%81%B0%E3%81%99" target="_blank">検知したら最初に保持期間を延ばす</a></li>
+<li><a href="#%E6%9C%AA%E6%A4%9C%E8%A8%BC%E3%81%AE%E4%BA%8B%E9%A0%85" target="_blank">未検証の事項</a></li>
+<li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="「91 日」はどこから来たのか" duration="0">
+        <p>ある案件で、次のようなバックアップ案が出てきました。東京リージョンが本番、オレゴンリージョンが DR です。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>対象</p>
+</td><td colspan="1" rowspan="1"><p>短期</p>
+</td><td colspan="1" rowspan="1"><p>長期</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>EC2</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup 週次 13 世代（91 日）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora</p>
+</td><td colspan="1" rowspan="1"><p>自動バックアップ（PITR）7 日、AWS Backup 日次 14 世代（14 日）</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup 週次 13 世代（91 日）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>S3</p>
+</td><td colspan="1" rowspan="1"><p>バージョニング 7 日、AWS Backup 日次 14 世代（14 日）</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup 週次 13 世代（91 日）</p>
+</td></tr>
+</table>
+<p>短期と長期の 2 段構成は一般的な形です。この案を検討するにあたり、91 日という日数は何から導けるのか、法令で決まっている日数はあるのかを整理しました。</p>
+<p>保持期間を決める材料は、大きく分けて次の 3 つです。</p>
+<ol type="1">
+<li>法令や契約で決まっている保存期間（下限）</li>
+<li>攻撃に気付くまでの期間と、調査に要する期間（下限）</li>
+<li>個人情報の削除要件とコスト（上限）</li>
+</ol>
+<p class="image-container"><img alt="保持期間の下限と上限を示した図。下限は法令・契約と潜伏期間 + 調査期間、上限は個人情報の削除要件とコスト" src="img\\9da3fd534915c97f.png"></p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="法令が決めているのは「記録」の保存期間" duration="0">
+        <p>法令が保存を求めているのは、帳簿や書類、ログといった<strong>記録そのもの</strong>です。一定期間保存し、必要なときに提示できる状態にしておくことが求められており、バックアップを何日保持するかを直接定めているわけではありません。</p>
+<h2 is-upgraded>主な保存期間</h2>
+<p>システムでよく問題になるものを抜き出しました。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>根拠</p>
+</td><td colspan="1" rowspan="1"><p>対象</p>
+</td><td colspan="1" rowspan="1"><p>保存期間</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>会社法 第 432 条</p>
+</td><td colspan="1" rowspan="1"><p>会計帳簿と事業に関する重要な資料</p>
+</td><td colspan="1" rowspan="1"><p>帳簿の閉鎖から 10 年</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>法人税法施行規則 第 59 条</p>
+</td><td colspan="1" rowspan="1"><p>帳簿と取引関係の書類（契約書、請求書、領収書など）</p>
+</td><td colspan="1" rowspan="1"><p>申告期限の翌日から 7 年（欠損金が生じた年度は 10 年）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>電子帳簿保存法 第 7 条</p>
+</td><td colspan="1" rowspan="1"><p>電子取引のデータ（電子契約、メールで受け取った請求書など）</p>
+</td><td colspan="1" rowspan="1"><p>法人税法と同じ期間</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>労働基準法 第 109 条</p>
+</td><td colspan="1" rowspan="1"><p>労働者名簿、賃金台帳など</p>
+</td><td colspan="1" rowspan="1"><p>5 年（経過措置で当分の間は 3 年）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>個人情報保護法</p>
+</td><td colspan="1" rowspan="1"><p>第三者提供の確認・記録</p>
+</td><td colspan="1" rowspan="1"><p>原則 3 年（一部のケースは 1 年）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>個人情報保護法 施行規則</p>
+</td><td colspan="1" rowspan="1"><p>漏えい等の確報の提出期限</p>
+</td><td colspan="1" rowspan="1"><p>知った日から 30 日（不正の目的によるおそれがある場合は 60 日）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>PCI DSS v4.0.1 要件 10.5.1</p>
+</td><td colspan="1" rowspan="1"><p>監査ログ</p>
+</td><td colspan="1" rowspan="1"><p>12 か月以上、うち直近 3 か月はすぐに分析できる状態</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>JPCERT/CC の参考値</p>
+</td><td colspan="1" rowspan="1"><p>インシデント調査用のログ</p>
+</td><td colspan="1" rowspan="1"><p>1 年</p>
+</td></tr>
+</table>
+<p>PCI DSS は業界基準、JPCERT/CC の 1 年は推奨値で、どちらも法令上の義務ではありません。ログの保存期間を社内規程で決めるときの目安になります。</p>
+<p>漏えい等報告の期限は、保存期間とは性質が違います。不正アクセスによる漏えいのおそれがあれば、60 日以内に原因や影響範囲を報告する必要があります。その時点で侵入経路を追えるだけのログが残っていなければ、報告書を書けません。</p>
+<pre><code language="language-text" class="language-text">2026 年 7 月 17 日に個人情報保護法の改正法（令和 8 年法律第 56 号）が公布され、施行規則などの整備が進められています。
+施行後は報告の手続きなどが変わる可能性があるため、個人情報保護委員会の最新の資料で確認してください。
+</code></pre>
+<h2 is-upgraded>バックアップで満たすか、保管で満たすか</h2>
+<p>会計帳簿の 10 年を、Aurora の週次スナップショットを 10 年分残して満たそうとすると、コストと復元の両面で支障が出ます。Aurora のスナップショットは毎回全量で課金されます。10 年後に当時のエンジンバージョンのスナップショットから復元し、当時のアプリで中身を読める保証もありません。</p>
+<p>長期の保存義務は、バックアップとは別の<strong>保管</strong>で満たすのが現実的です。</p>
+<ul>
+<li>帳票や会計データは、法令の要件を満たす形式で S3 などに書き出して保管する</li>
+<li>DB の中身をそのまま残したい場合は、スナップショットを S3 へエクスポートする</li>
+<li>監査ログは最初から S3 に集め、S3 Object Lock で保持期間を固定する</li>
+</ul>
+<p>電子取引のデータは、システムに保存しているデータそのものが保存義務の対象です。たとえば電子契約の PDF を S3 に置いているなら、そのバケットで 7 年間保存します。</p>
+<p>こうすると、バックアップの保持期間は「障害やランサムウェアから業務を戻すために何日必要か」だけで決められます。一方で、保管先が暗号化されたり削除されたりすれば保存義務を果たせなくなるため、保管先にもランサムウェア対策（Object Lock、別アカウント、別リージョン）が必要です。</p>
+<h2 is-upgraded>個人情報は上限側の制約になる</h2>
+<p>個人情報保護法 第 22 条は、利用する必要がなくなった個人データを遅滞なく消去するよう求めています（努力義務）。利用者からの削除依頼に何日以内に応じるかを利用規約などで決めている場合もあります。</p>
+<p>バックアップの中の個人データは、本番 DB から削除しても保持期間が終わるまで残ります。Vault Lock のコンプライアンスモードを使うと、期限前に消す手段がありません。個人データを含むバックアップは、削除要件の日数を保持期間の上限として考えます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="ランサムウェアの潜伏期間" duration="0">
+        <p>次に、攻撃側の時間を見ます。Mandiant の M-Trends では、侵入から検知までの日数（Dwell Time）の中央値が毎年公表されています。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>調査対象</p>
+</td><td colspan="1" rowspan="1"><p>全体の中央値</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>2023 年（M-Trends 2024）</p>
+</td><td colspan="1" rowspan="1"><p>10 日</p>
+</td><td colspan="1" rowspan="1"><p>ランサムウェアは 5 日、JAPAC は 9 日、EMEA は 22 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>2025 年（M-Trends 2026）</p>
+</td><td colspan="1" rowspan="1"><p>14 日</p>
+</td><td colspan="1" rowspan="1"><p>前年の 11 日から増加。諜報目的の事案などは中央値 122 日</p>
+</td></tr>
+</table>
+<p>ランサムウェアの中央値が 5 日と短いのは、暗号化された時点で被害に気付くためです。ただし、この数字から「14 日保持すれば足りる」とは言えません。</p>
+<p>中央値は半分の事案がそれより長いことを意味します。また M-Trends 2026 では、ランサムウェアの初期侵入経路の 30 % が「過去の侵害」でした。別の攻撃者が以前に作った足場を買い取り、そこから暗号化を始めるパターンです。この場合、暗号化の直前に戻しても足場は残っており、戻すべきは<strong>最初の侵入より前</strong>になります。</p>
+<p class="image-container"><img alt="ランサムウェア単独の場合と過去の侵害を足場にする場合のタイムライン。後者は初期侵入より前に戻す必要がある" src="img\\6f31a4a07510aace.png"></p>
+<p>2025 年は、攻撃者がクラウド上のバックアップを削除する行為も確認されています。保持期間を長くしても、そのバックアップを消されれば復旧できません。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="必要な保持期間を計算する" duration="0">
+        <h2 is-upgraded>週次バックアップの曜日のずれ</h2>
+<p>週次バックアップでは、検知した日に手元にある復旧ポイントは「検知日から何日前か」で表すと次のようになります。</p>
+<pre><code language="language-text" class="language-text">復旧ポイントの日付（検知日から何日前か） = ずれ + 7 × k   （k = 0, 1, ..., 世代数 - 1）
+ずれ = 検知日が直近の週次バックアップから何日後か（0〜6。検知した曜日で偶然決まる）
+</code></pre>
+<p>侵入した日と同じ日に取った復旧ポイントは、汚染されている可能性があるとして使わないことにします。潜伏期間を L 日とすると、L + 1 日前から L + 7 日前までの 7 日間に、必ず 1 つ週次の復旧ポイントがあります。そのポイントが期限切れで消えていなければよいので、必要な保持期間は次のとおりです。</p>
+<pre><code language="language-text" class="language-text">必要な保持期間 ≧ 潜伏期間 + 8 日
+</code></pre>
+<p>逆に、13 世代（91 日）の設定で曜日に関係なく戻せる潜伏期間は 83 日までです。「91 日保持」と書いてあっても、91 日前の復旧ポイントは存在しません。最も古いものは 84〜90 日前です。</p>
+<p class="image-container"><img alt="週次 13 世代で潜伏期間 83 日の場合の復旧ポイント。ずれ 0 日なら 84 日前、ずれ 6 日なら 90 日前の点が侵入前の最新の点になる" src="img\\acaba702e943d69b.png"></p>
+<h2 is-upgraded>91 日の内訳</h2>
+<p>潜伏期間に加えて、もう 1 つ見落としやすいのが<strong>検知してから戻す点を決めるまでの期間</strong>です。調査している間にも、古い復旧ポイントは毎日期限切れで消えていきます。</p>
+<p>今回の案件では、次のように置きました。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>内訳</p>
+</td><td colspan="1" rowspan="1"><p>日数</p>
+</td><td colspan="1" rowspan="1"><p>根拠</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>想定する潜伏期間</p>
+</td><td colspan="1" rowspan="1"><p>60 日</p>
+</td><td colspan="1" rowspan="1"><p>中央値を十分に上回る値として置いた仮定。統計的な根拠はない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>検知後の調査期間</p>
+</td><td colspan="1" rowspan="1"><p>15 日</p>
+</td><td colspan="1" rowspan="1"><p>仮定。侵入日の特定までにかかる日数</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>週次の曜日のずれ</p>
+</td><td colspan="1" rowspan="1"><p>8 日</p>
+</td><td colspan="1" rowspan="1"><p>上の式による</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>合計</p>
+</td><td colspan="2" rowspan="1"><p>83 日</p>
+</td><td colspan="1" rowspan="1"></td></tr>
+</table>
+<p class="image-container"><img alt="必要な 83 日と、週次 10・12・13 世代の保持期間を比較した図" src="img\\34978189ebc8231d.png"></p>
+<p>83 日なら 12 世代（84 日）でも足りますが、余裕が 1 日しかありません。そのため 13 世代（91 日）としました。10 世代（70 日）に縮めると、Aurora 300 GB の場合に東京とオレゴンでそれぞれ約 900 GB の課金容量を減らせますが、調査期間の余裕がなくなります。</p>
+<p>60 日と 15 日はどちらも仮定です。前提が変わったときに計算し直せるよう、内訳は設計書に残しておきます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="保持期間を「削除できない」ものにする" duration="0">
+        <p>保持期間を何日にしても、管理者権限を奪われてバックアップを消されれば復旧できません。同じアカウントの中で東京からオレゴンへコピーしていても、両方とも消されます。DR のコピーは災害対策であって、ランサムウェア対策にはなりません。</p>
+<p>復旧ポイントを保持期間が終わるまで削除できないようにするのが Vault Lock です。ガバナンスモードは権限があれば解除できるため、ランサムウェア対策ではコンプライアンスモードを使います。日次と週次で保持期間が違うので、ボールトを分けて最小保持期間を設定しました。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>ボールト</p>
+</td><td colspan="1" rowspan="1"><p>対象</p>
+</td><td colspan="1" rowspan="1"><p>最小保持</p>
+</td><td colspan="1" rowspan="1"><p>最大保持</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>東京 日次用</p>
+</td><td colspan="1" rowspan="1"><p>Aurora、S3 の日次</p>
+</td><td colspan="1" rowspan="1"><p>14 日</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>東京 週次用</p>
+</td><td colspan="1" rowspan="1"><p>EC2、Aurora、S3 の週次</p>
+</td><td colspan="1" rowspan="1"><p>91 日</p>
+</td><td colspan="1" rowspan="1"><p>400 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>オレゴン DR 用</p>
+</td><td colspan="1" rowspan="1"><p>東京からのコピー</p>
+</td><td colspan="1" rowspan="1"><p>コピー時の保持期間に合わせる</p>
+</td><td colspan="1" rowspan="1"><p>同左</p>
+</td></tr>
+</table>
+<p>週次用の最大保持を 400 日にしているのは、後から月次の層を足す余地を残すためです。コンプライアンスモードは猶予期間（最小 3 日）が過ぎると誰も解除できず、保持期間を誤って長くするとコストを下げる手段がなくなります。初回は猶予期間を 7 日程度にし、その間にバックアップと復元を試してから確定させます。</p>
+<p>Vault Lock で守れないものもあります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>リスク</p>
+</td><td colspan="1" rowspan="1"><p>対策</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>KMS キーの削除、無効化（EBS と Aurora のバックアップは元のキーに依存する）</p>
+</td><td colspan="1" rowspan="1"><p>SCP で <code>kms:ScheduleKeyDeletion</code> などを禁止、削除待機期間 30 日、EventBridge で検知</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>バックアッププランの削除、変更</p>
+</td><td colspan="1" rowspan="1"><p>SCP で <code>backup:DeleteBackupPlan</code> などを制限、ジョブ失敗を通知</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora の自動バックアップ、S3 のバージョニング</p>
+</td><td colspan="1" rowspan="1"><p>Vault Lock の対象外。通常の障害用と割り切る</p>
+</td></tr>
+</table>
+<p>Aurora の PITR を 35 日にしても、PITR の保持期間は <code>ModifyDBCluster</code> で短くできます。ランサムウェアからの復旧は、Vault Lock で守られた AWS Backup の復旧ポイントで行う前提にしておきます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="データの種類ごとの保持設計" duration="0">
+        <p>ここまでの 3 つの軸を、データの種類ごとに当てはめると次のようになりました。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>対象</p>
+</td><td colspan="1" rowspan="1"><p>保持の決め手</p>
+</td><td colspan="1" rowspan="1"><p>設計</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>EC2</p>
+</td><td colspan="1" rowspan="1"><p>潜伏期間</p>
+</td><td colspan="1" rowspan="1"><p>週次 91 日。ただし長期潜伏の場合はスナップショットに裏口が残っている可能性があるため、IaC とゴールデン AMI から作り直す前提にする</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora</p>
+</td><td colspan="1" rowspan="1"><p>潜伏期間、個人情報の削除要件</p>
+</td><td colspan="1" rowspan="1"><p>日次 14 日と週次 91 日（Vault Lock）。PITR は削除要件がなければ 35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>S3 業務データ</p>
+</td><td colspan="1" rowspan="1"><p>潜伏期間、個人情報の削除要件</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup と Vault Lock で日次 14 日、週次 91 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>監査ログ（CloudTrail、Config、Session Manager）</p>
+</td><td colspan="1" rowspan="1"><p>法令・基準（1 年以上）、漏えい等報告</p>
+</td><td colspan="1" rowspan="1"><p>S3 のバージョニング、Object Lock（コンプライアンスモード）、CRR で 1 年以上</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>調査用ログ（VPC フローログ、DNS、ALB）</p>
+</td><td colspan="1" rowspan="1"><p>潜伏期間</p>
+</td><td colspan="1" rowspan="1"><p>最低でもバックアップの保持期間（91 日）以上</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>会計・人事などの法定記録</p>
+</td><td colspan="1" rowspan="1"><p>法令（3〜10 年）</p>
+</td><td colspan="1" rowspan="1"><p>バックアップではなく、書き出したデータを Object Lock で保管</p>
+</td></tr>
+</table>
+<p>調査用ログを 91 日以上残すのは、ログがなければ侵入日を特定できず、どの復旧ポイントが汚染されていないか判断できないためです。バックアップを 91 日残しても、ログが 30 日で消えていれば、31 日以上前の侵入は日付を特定できません。</p>
+<p>Aurora の PITR を 7 日から 35 日に延ばすと、コストが下がる場合があります。自動バックアップの保持期間内にある手動スナップショット（AWS Backup で取ったものを含む）は課金されないためです。Aurora 300 GB、変更量 1 %/日の試算では、東京の課金容量は 5,721 GB から 2,505 GB に減りました。PITR を短くする理由は、変更量がとても多い場合（今回の試算では 1 日あたりボリュームの約 14 % 超）と、個人情報の削除要件がある場合に限られます。</p>
+<p>💡 オレゴンへのスナップショットのコピーは自動バックアップの無料枠の対象外で、常に全量で課金されます。日次と週次の両方をコピーすると容量が約 2 倍になるため、今回はコピーを週次だけにしました。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="検知したら最初に保持期間を延ばす" duration="0">
+        <p>保持期間の計算に「調査期間 15 日」を入れましたが、調査が長引けばこの前提は崩れます。そこで、インシデント対応手順の最初に、既存の復旧ポイントの保持期間を延ばす手順を入れておきます。</p>
+<pre><code language="language-sh" class="language-sh">aws backup update-recovery-point-lifecycle \
+  --backup-vault-name weekly-vault \
+  --recovery-point-arn arn:aws:backup:ap-northeast-1:111122223333:recovery-point:xxxxxxxx \
+  --lifecycle DeleteAfterDays=400
+</code></pre>
+<p>Vault Lock は保持期間の短縮を禁止する機能なので、延長はできるはずです。ただし、コンプライアンスモードのボールトで延長できることは実機で確認していません。手順書に載せる前に検証環境で試してください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="未検証の事項" duration="0">
+        <p>本記事の設計のうち、公式ドキュメントで確認できていない、または実機で試していないものは次のとおりです。</p>
+<ul>
+<li>コンプライアンスモードの Vault Lock を設定したボールトで、既存の復旧ポイントの保持期間を延長できるか</li>
+<li>ALB のアクセスログを、デフォルトの保持期間を設定した Object Lock 有効バケットに配信できるか</li>
+<li>東京の KMS キーが使えない状態で、オレゴンのコピーから EC2 と Aurora を復元できるか</li>
+</ul>
+<p>3 つ目は、Vault Lock とは別に復旧できるかどうかを左右します。キーの権限不足は訓練をしてみないと見つからないため、早めに試す予定です。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="📖 まとめ" duration="0">
+        <p>冒頭の結論を再掲します。</p>
+<ul>
+<li>法令が定める 3〜10 年の保存期間は、帳簿やログといった記録に対するものです。バックアップではなく、S3 などに書き出したデータの保管で満たします</li>
+<li>バックアップの保持期間は「潜伏期間 + 調査期間 + 8 日」以上にし、個人情報の削除要件とコストを上限にします。8 日は週次バックアップの曜日のずれの分です。今回は 60 + 15 + 8 = 83 日と置き、週次 13 世代（91 日）としました</li>
+<li>保持期間を設定しても、期間中に消されれば復旧できません。Vault Lock のコンプライアンスモードと KMS キーの保護で、誰も消せない状態にします</li>
+</ul>
+<p>潜伏期間と調査期間は仮定の値です。置いた仮定と根拠を設計書に残しておくと、見直すときに日数を調整できます。</p>
+<p>参考資料は次のとおりです。</p>
+<ul>
+<li><a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/hojin/5930.htm" target="_blank">国税庁 No.5930 帳簿書類等の保存期間</a></li>
+<li><a href="https://www.cloudsign.jp/media/20190301-keiyakusyo-hozonnengen/" target="_blank">クラウドサイン 法律が定める契約書の法定保存期間は何年間？</a></li>
+<li><a href="https://www.mhlw.go.jp/content/000617994.pdf" target="_blank">厚生労働省 改正労働基準法等に関する Q&amp;A</a></li>
+<li><a href="https://www.ppc.go.jp/personalinfo/legal/guidelines_thirdparty/" target="_blank">個人情報保護委員会 ガイドライン（第三者提供時の確認・記録義務編）</a></li>
+<li><a href="https://www.ppc.go.jp/personalinfo/legal/leakAction" target="_blank">個人情報保護委員会 漏えい等の対応とお役立ち資料</a></li>
+<li><a href="https://www.ppc.go.jp/personalinfo/legal/r8kaiseihogohou" target="_blank">個人情報保護委員会 令和 8 年 改正個人情報保護法について</a></li>
+<li><a href="https://learn.microsoft.com/en-ca/entra/standards/pci-requirement-10" target="_blank">Microsoft Entra ID and PCI-DSS Requirement 10</a></li>
+<li><a href="https://scan.netsecurity.ne.jp/article/2022/01/07/46918.html" target="_blank">ScanNetSecurity 小規模 CSIRT 向け Windows イベントログで押さえておくこと（JPCERT/CC の 1 年保存の推奨に言及）</a></li>
+<li><a href="https://services.google.com/fh/files/misc/mtrends_2024_infographic.pdf" target="_blank">M-Trends 2024 Infographic</a></li>
+<li><a href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026" target="_blank">M-Trends 2026: Data, Insights, and Strategies From the Frontlines</a></li>
+<li><a href="https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/vault-lock.html" target="_blank">AWS Backup Vault Lock</a></li>
+<li><a href="https://docs.aws.amazon.com/cli/latest/reference/backup/update-recovery-point-lifecycle.html" target="_blank">update-recovery-point-lifecycle（AWS CLI）</a></li>
+<li><a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-backup.html" target="_blank">Understanding Amazon Aurora backup storage usage</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "G-01ZZ95D1K9",
+  "updated": "2026-11-30T15:53:45+09:00",
+  "id": "backup-retention-design",
+  "duration": 0,
+  "title": "AWS Backup の保持期間設計",
+  "authors": "ishr",
+  "summary": "Summary",
+  "source": "C:\\git\\GitHub\\private\\aws-study\\claat_header\\..\\claat_backup-retention-design.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "aws"
+  ],
+  "tags": [
+    "awsbackup"
+  ],
+  "url": "backup-retention-design"
+}

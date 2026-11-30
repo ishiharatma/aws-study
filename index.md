@@ -87,6 +87,8 @@ AWS Storage Gateway
 
 [AWS Backup 応用](/articles_base/backup-advanced.md)
 
+[AWS Backup の保持期間設計](/articles_base/backup-retention-design.md)
+
 ### セキュリティ、アイデンティティ、コンプライアンス
 
 [AWS IAM 概要](/articles_base/iam-overview.md)

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="980" height="430" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">戻すべきなのは「最初の侵入より前」</text>
+<text x="40" y="135" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">ランサムウェア単独</text>
+<text x="40" y="155" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">侵入から暗号化まで短い</text>
+<line x1="200" y1="130" x2="920" y2="130" stroke="#9ca3af" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="200" y="78" width="428" height="26" rx="4" fill="#d1fae5" stroke="none" stroke-width="1.5"/>
+<text x="420.0" y="96" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold">ここに戻せば足りる</text>
+<circle cx="640" cy="130" r="8" fill="#dc2626" stroke="none" stroke-width="2"/>
+<text x="640" y="160" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">侵入</text>
+<circle cx="860" cy="130" r="8" fill="#d97706" stroke="none" stroke-width="2"/>
+<text x="860" y="160" font-size="13" fill="#d97706" text-anchor="middle" font-weight="bold">暗号化・検知</text>
+<line x1="650" y1="116" x2="850" y2="116" stroke="#6b7280" stroke-width="1" marker-end="url(#arr)"/>
+<text x="750.0" y="110" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">中央値 5 日（M-Trends 2024）</text>
+<text x="40" y="305" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">過去の侵害を足場にする</text>
+<text x="40" y="325" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">初期侵入経路の 30 %（M-Trends 2026）</text>
+<line x1="200" y1="300" x2="920" y2="300" stroke="#9ca3af" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="200" y="248" width="118" height="26" rx="4" fill="#d1fae5" stroke="none" stroke-width="1.5"/>
+<text x="265.0" y="266" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold">ここに戻す</text>
+<rect x="342" y="248" width="346" height="26" rx="4" fill="#fee2e2" stroke="none" stroke-width="1.5"/>
+<text x="515.0" y="266" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="bold">足場が残る（ここに戻しても再び侵害される）</text>
+<line x1="330" y1="300" x2="700" y2="300" stroke="#dc2626" stroke-width="5"/>
+<circle cx="330" cy="300" r="8" fill="#dc2626" stroke="none" stroke-width="2"/>
+<text x="330" y="330" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">初期侵入（別の攻撃者）</text>
+<circle cx="700" cy="300" r="8" fill="#dc2626" stroke="none" stroke-width="2"/>
+<text x="700" y="330" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">ランサムウェア展開</text>
+<circle cx="860" cy="300" r="8" fill="#d97706" stroke="none" stroke-width="2"/>
+<text x="860" y="330" font-size="13" fill="#d97706" text-anchor="middle" font-weight="bold">暗号化・検知</text>
+<text x="515.0" y="350" font-size="12" fill="#6b7280" text-anchor="middle" font-weight="normal">足場の維持・売買（数週間〜数か月になり得る）</text>
+<text x="40" y="412" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">※ 時間軸は模式的なもので、間隔は実際の日数に比例していない</text>
+</svg>

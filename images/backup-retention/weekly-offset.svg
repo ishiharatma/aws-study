@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="1000" height="490" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">週次 13 世代（保持 91 日）で戻せる潜伏期間</text>
+<rect x="158.5" y="110" width="60.5" height="270" rx="4" fill="#dbeafe" stroke="none" stroke-width="1.5"/>
+<text x="188.75" y="98" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="bold">L+1〜L+7 日前に必ず 1 つある</text>
+<rect x="223.75" y="110" width="732.25" height="270" rx="4" fill="#fee2e2" stroke="none" stroke-width="1.5"/>
+<text x="586.875" y="136" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold">侵入後に取得した復旧ポイント（汚染の可能性）</text>
+<line x1="223.75" y1="104" x2="223.75" y2="386" stroke="#dc2626" stroke-width="2.5"/>
+<text x="229.75" y="404" font-size="13" fill="#dc2626" text-anchor="start" font-weight="bold">侵入日（83 日前）</text>
+<line x1="153.75" y1="104" x2="153.75" y2="386" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="147.75" y="404" font-size="13" fill="#1f2937" text-anchor="end" font-weight="bold">保持の境界（91 日前）</text>
+<text x="147.75" y="422" font-size="12" fill="#6b7280" text-anchor="end" font-weight="normal">これより古い点は削除済み</text>
+<line x1="950.0" y1="104" x2="950.0" y2="386" stroke="#d97706" stroke-width="2.5"/>
+<text x="950.0" y="98" font-size="13" fill="#d97706" text-anchor="middle" font-weight="bold">検知日</text>
+<text x="20" y="172" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">ずれ 0 日</text>
+<text x="20" y="190" font-size="11" fill="#6b7280" text-anchor="start" font-weight="normal">検知日にちょうど取得</text>
+<line x1="110" y1="170" x2="950" y2="170" stroke="#9ca3af" stroke-width="1.5"/>
+<circle cx="950.0" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="888.75" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="827.5" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="766.25" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="705.0" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="643.75" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="582.5" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="521.25" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="460.0" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="398.75" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="337.5" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="276.25" cy="170" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="215.0" cy="170" r="9" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<text x="215.0" y="154" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">84 日前</text>
+<text x="20" y="272" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">ずれ 6 日</text>
+<text x="20" y="290" font-size="11" fill="#6b7280" text-anchor="start" font-weight="normal">直近の取得が 6 日前</text>
+<line x1="110" y1="270" x2="950" y2="270" stroke="#9ca3af" stroke-width="1.5"/>
+<circle cx="897.5" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="836.25" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="775.0" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="713.75" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="652.5" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="591.25" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="530.0" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="468.75" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="407.5" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="346.25" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="285.0" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="223.75" cy="270" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<circle cx="162.5" cy="270" r="9" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<text x="162.5" y="254" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">90 日前</text>
+<line x1="110" y1="450" x2="950" y2="450" stroke="#1f2937" stroke-width="1.2"/>
+<line x1="950.0" y1="446" x2="950.0" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="950.0" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">0</text>
+<line x1="888.75" y1="446" x2="888.75" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="888.75" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">7</text>
+<line x1="827.5" y1="446" x2="827.5" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="827.5" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">14</text>
+<line x1="766.25" y1="446" x2="766.25" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="766.25" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">21</text>
+<line x1="705.0" y1="446" x2="705.0" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="705.0" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">28</text>
+<line x1="643.75" y1="446" x2="643.75" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="643.75" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">35</text>
+<line x1="582.5" y1="446" x2="582.5" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="582.5" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">42</text>
+<line x1="521.25" y1="446" x2="521.25" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="521.25" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">49</text>
+<line x1="460.0" y1="446" x2="460.0" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="460.0" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">56</text>
+<line x1="398.75" y1="446" x2="398.75" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="398.75" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">63</text>
+<line x1="337.5" y1="446" x2="337.5" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="337.5" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">70</text>
+<line x1="276.25" y1="446" x2="276.25" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="276.25" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">77</text>
+<line x1="215.0" y1="446" x2="215.0" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="215.0" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">84</text>
+<line x1="153.75" y1="446" x2="153.75" y2="454" stroke="#1f2937" stroke-width="1.2"/>
+<text x="153.75" y="470" font-size="11" fill="#6b7280" text-anchor="middle" font-weight="normal">91</text>
+<text x="960" y="454" font-size="11" fill="#6b7280" text-anchor="start" font-weight="normal">日前</text>
+<circle cx="470" cy="65" r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<text x="484" y="70" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">戻せる復旧ポイント</text>
+<circle cx="630" cy="65" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+<text x="644" y="70" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">侵入後の復旧ポイント</text>
+<text x="800" y="70" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">L = 潜伏期間（83 日）</text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="960" height="330" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">保持期間を決める 3 つの材料</text>
+<rect x="60" y="166" width="270" height="68" rx="0" fill="#fee2e2" stroke="none" stroke-width="1.5"/>
+<rect x="330" y="166" width="310" height="68" rx="0" fill="#d1fae5" stroke="none" stroke-width="1.5"/>
+<rect x="640" y="166" width="260" height="68" rx="0" fill="#fef3c7" stroke="none" stroke-width="1.5"/>
+<text x="195.0" y="194" font-size="15" fill="#dc2626" text-anchor="middle" font-weight="bold">短すぎる</text>
+<text x="195.0" y="216" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="normal">攻撃前の時点に戻せない</text>
+<text x="485.0" y="194" font-size="15" fill="#059669" text-anchor="middle" font-weight="bold">設計できる範囲</text>
+<text x="485.0" y="216" font-size="13" fill="#059669" text-anchor="middle" font-weight="normal">この中で日数を決める</text>
+<text x="770.0" y="194" font-size="15" fill="#d97706" text-anchor="middle" font-weight="bold">長すぎる</text>
+<text x="770.0" y="216" font-size="13" fill="#d97706" text-anchor="middle" font-weight="normal">削除要件に反する・コスト増</text>
+<line x1="60" y1="250" x2="920" y2="250" stroke="#1f2937" stroke-width="1.5" marker-end="url(#arrInk)"/>
+<text x="60" y="272" font-size="13" fill="#6b7280" text-anchor="start" font-weight="normal">短い</text>
+<text x="920" y="272" font-size="13" fill="#6b7280" text-anchor="end" font-weight="normal">長い</text>
+<text x="480.0" y="272" font-size="13" fill="#6b7280" text-anchor="middle" font-weight="normal">バックアップの保持期間</text>
+<line x1="330" y1="92" x2="330" y2="234" stroke="#2563eb" stroke-width="2.5"/>
+<rect x="160" y="66" width="300" height="58" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="310" y="89" font-size="14" fill="#2563eb" text-anchor="middle" font-weight="bold">下限</text>
+<text x="310" y="111" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="normal">① 法令・契約　② 潜伏期間 + 調査期間</text>
+<line x1="640" y1="92" x2="640" y2="234" stroke="#d97706" stroke-width="2.5"/>
+<rect x="530" y="66" width="260" height="58" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="660" y="89" font-size="14" fill="#d97706" text-anchor="middle" font-weight="bold">上限</text>
+<text x="660" y="111" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="normal">③ 個人情報の削除要件・コスト</text>
+<text x="40" y="312" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">※ 3〜10 年の法定保存はバックアップではなく保管（書き出したデータ）で満たし、下限から外す</text>
+</svg>

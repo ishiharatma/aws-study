@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="360" viewBox="0 0 980 360" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="980" height="360" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="arrPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">PITR をコピーすると、コピー先で戻せる時点はスナップショットのみ</text>
+<text x="40" y="145" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">コピー元（東京）</text>
+<text x="40" y="165" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">継続的バックアップ</text>
+<line x1="230" y1="140" x2="920" y2="140" stroke="#9ca3af" stroke-width="2"/>
+<rect x="230" y="131" width="690" height="18" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="427.1428571428571" y="118" font-size="13" fill="#2563eb" text-anchor="middle" font-weight="bold">保持期間内の任意の時点に 1 秒単位で戻せる</text>
+<text x="40" y="265" font-size="15" fill="#1f2937" text-anchor="start" font-weight="bold">コピー先（大阪など）</text>
+<text x="40" y="285" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">コピーされたスナップショット</text>
+<line x1="230" y1="260" x2="920" y2="260" stroke="#9ca3af" stroke-width="2"/>
+<circle cx="230.0" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="328.57142857142856" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="427.1428571428571" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="525.7142857142858" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="624.2857142857142" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="722.8571428571429" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="821.4285714285714" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<circle cx="920.0" cy="260" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<text x="279.2857142857143" y="294" font-size="12" fill="#2563eb" text-anchor="middle" font-weight="normal">スナップショットの取得時点だけ</text>
+<line x1="683.4285714285713" y1="80" x2="683.4285714285713" y2="310" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="683.4285714285713" y="76" font-size="13" fill="#dc2626" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">戻したい時点</text>
+<circle cx="683.4285714285713" cy="140" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+<text x="695.4285714285713" y="168" font-size="12" fill="#059669" text-anchor="start" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">そのまま戻せる</text>
+<circle cx="624.2857142857142" cy="260" r="10" fill="#ffffff" stroke="#059669" stroke-width="3"/>
+<path d="M624.2857142857142,246 L624.2857142857142,238 L683.4285714285713,238 L683.4285714285713,246" fill="none" stroke="#dc2626" stroke-width="2"/>
+<text x="693.4285714285713" y="232" font-size="12" fill="#dc2626" text-anchor="start" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">失われる差分</text>
+<text x="624.2857142857142" y="294" font-size="12" fill="#059669" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">直前の点に戻す</text>
+<text x="40" y="342" font-size="12" fill="#6b7280" text-anchor="start" font-weight="normal">※ コピー先の RPO はスナップショットの取得間隔で決まる</text>
+</svg>

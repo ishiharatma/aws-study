@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" font-family="'Yu Gothic UI','Meiryo','Hiragino Sans','Noto Sans JP',sans-serif">
+<rect width="960" height="340" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker><marker id="arrInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker></defs>
+<text x="40" y="44" font-size="20" fill="#1f2937" text-anchor="start" font-weight="bold">91 日の内訳</text>
+<text x="40" y="123" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">必要な日数</text>
+<rect x="150.0" y="95" width="420.0" height="44" rx="0" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="360.0" y="123" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">潜伏期間 60 日</text>
+<rect x="570.0" y="95" width="105.0" height="44" rx="0" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="622.5" y="123" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">調査 15 日</text>
+<rect x="675.0" y="95" width="56.0" height="44" rx="0" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="703.0" y="123" font-size="13" fill="#1f2937" text-anchor="middle" font-weight="bold">ずれ 8</text>
+<text x="40" y="191" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">週次 10 世代</text>
+<rect x="150.0" y="170" width="490.0" height="30" rx="0" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="162.0" y="191" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold">保持 70 日</text>
+<text x="650.0" y="191" font-size="13" fill="#dc2626" text-anchor="start" font-weight="bold">不足</text>
+<text x="40" y="233" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">週次 12 世代</text>
+<rect x="150.0" y="212" width="588.0" height="30" rx="0" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="162.0" y="233" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold">保持 84 日</text>
+<text x="748.0" y="233" font-size="13" fill="#d97706" text-anchor="start" font-weight="bold">余裕 1 日</text>
+<text x="40" y="275" font-size="14" fill="#1f2937" text-anchor="start" font-weight="bold">週次 13 世代</text>
+<rect x="150.0" y="254" width="637.0" height="30" rx="0" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+<text x="162.0" y="275" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold">保持 91 日</text>
+<text x="797.0" y="275" font-size="13" fill="#059669" text-anchor="start" font-weight="bold">余裕 8 日（採用）</text>
+<line x1="731.0" y1="80" x2="731.0" y2="300" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="731.0" y="318" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="bold">必要 83 日</text>
+</svg>
