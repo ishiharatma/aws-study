@@ -178,6 +178,8 @@ PCI DSS は業界基準、JPCERT/CC の 1 年は推奨値で、どちらも法�
 
 60 日と 15 日はどちらも仮定です。前提が変わったときに計算し直せるよう、内訳は設計書に残しておきます。
 
+潜伏期間や世代数を変えたときに侵入前の状態に戻せるか、バックアップの容量がどう変わるかは、[AWS バックアップ保持期間シミュレーター](https://ishiharatma.github.io/aws-backup-retention-simulator/)で試せます。Aurora 版と S3 版があり、潜伏期間には M-Trends 2026 の中央値をプリセットとして用意しています。
+
 ## 保持期間を「削除できない」ものにする
 
 <!-- Duration: 00:05:00 -->
@@ -221,7 +223,9 @@ Aurora の PITR を 35 日にしても、`ModifyDBCluster` を実行できる権
 
 調査用ログを 91 日以上残すのは、ログがなければ侵入日を特定できず、どの復旧ポイントが汚染されていないか判断できないためです。バックアップを 91 日残しても、ログが 30 日で消えていれば、31 日以上前の侵入は日付を特定できません。
 
-Aurora の PITR を 7 日から 35 日に延ばすと、コストが下がる場合があります。自動バックアップの保持期間内にある手動スナップショット（AWS Backup で取ったものを含む）は課金されないためです。Aurora 300 GB、変更量 1 %/日の試算では、東京の課金容量は 5,721 GB から 2,505 GB に減りました。PITR を短くしたほうがよいのは、変更量がとても多い場合（今回の試算では 1 日あたりボリュームの約 14 % 超）と、個人情報の削除要件がある場合だけです。
+Aurora の PITR を 7 日から 35 日に延ばすと、コストが下がる場合があります。自動バックアップの保持期間内にある手動スナップショット（AWS Backup で取ったものを含む）は課金されないためです。Aurora 300 GB、変更量 1 %/日の試算では、東京の課金容量は 5,721 GB から 2,505 GB に減りました。PITR を短くしたほうがよいのは、変更量がとても多い場合（今回の試算では 1 日あたりボリュームの約 14 % 超）と、個人情報の削除要件がある場合だけです。この試算は [Aurora 版のシミュレーター](https://ishiharatma.github.io/aws-backup-retention-simulator/aurora.html)で、データ容量や変更量を変えて確認できます。
+
+S3 は、バージョニングで残した古いバージョンを攻撃者がライフサイクルルールの書き換えで消せるかどうかで、戻せる経路が変わります。攻撃者の権限ごとの違いは [S3 版のシミュレーター](https://ishiharatma.github.io/aws-backup-retention-simulator/s3.html)で確認できます。
 
 💡 オレゴンへのスナップショットのコピーは自動バックアップの無料枠の対象外で、常に全量で課金されます。日次と週次の両方をコピーすると容量が約 2 倍になるため、今回はコピーを週次だけにしました。
 
@@ -279,3 +283,4 @@ Vault Lock は保持期間の短縮を禁止する機能なので、延長はで
 - [AWS Backup Vault Lock](https://docs.aws.amazon.com/ja_jp/aws-backup/latest/devguide/vault-lock.html)
 - [update-recovery-point-lifecycle（AWS CLI）](https://docs.aws.amazon.com/cli/latest/reference/backup/update-recovery-point-lifecycle.html)
 - [Understanding Amazon Aurora backup storage usage](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-backup.html)
+- [AWS バックアップ保持期間シミュレーター](https://ishiharatma.github.io/aws-backup-retention-simulator/)（本記事の試算をもとに作ったツール）
