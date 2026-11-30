@@ -1,0 +1,27 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "G-01ZZ95D1K9",
+  "updated": "2026-11-30T20:16:35+09:00",
+  "id": "log-retention-design",
+  "duration": 0,
+  "title": "AWS のログ保管設計 ～ バックアップするログとロックするログの判断基準",
+  "authors": "ishr",
+  "summary": "Summary",
+  "source": "C:\\git\\GitHub\\private\\aws-study\\claat_header\\..\\claat_log-retention-design.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "aws"
+  ],
+  "tags": [
+    "amazoncloudwatchlogs",
+    "amazons3",
+    "awsbackup",
+    "awscloudtrail"
+  ],
+  "url": "log-retention-design"
+}

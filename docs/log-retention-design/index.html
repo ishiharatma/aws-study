@@ -1,0 +1,1083 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>AWS のログ保管設計 ～ バックアップするログとロックするログの判断基準</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="log-retention-design"
+                  title="AWS のログ保管設計 ～ バックアップするログとロックするログの判断基準"
+                  environment="web"
+                  feedback-link="">
+    
+      <google-codelab-step label="☘️ はじめに" duration="0">
+        <p>本ページは、AWS に関する個人の勉強および勉強会で使用することを目的に、AWS ドキュメントなどを参照し作成しておりますが、記載の誤り等が含まれる場合がございます。</p>
+<p>最新の情報については、AWS 公式ドキュメントをご参照ください。</p>
+<p>実プロジェクトでログのアーカイブやバックアップを設計していると、「このログは AWS Backup の対象にすべきか」「Object Lock で消せないようにすべきか」「CloudWatch Logs に何日置けばよいか」といった判断で手が止まることがあります。本記事では、基本的な Web アプリケーション構成で出てくるログを対象に、判断の軸と設計例を整理します。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="👀 Contents" duration="0">
+        <ul>
+<li><a href="#1-%E3%82%A2%E3%83%BC%E3%82%AB%E3%82%A4%E3%83%96%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%82%A4%E3%83%9F%E3%83%A5%E3%83%BC%E3%82%BF%E3%83%96%E3%83%AB%E4%BF%9D%E7%AE%A1%E3%81%AF%E7%9B%AE%E7%9A%84%E3%81%8C%E9%81%95%E3%81%86" target="_blank">1. 「アーカイブ」「バックアップ」「イミュータブル保管」は目的が違う</a></li>
+<li><a href="#2-%E5%AF%BE%E8%B1%A1%E3%81%A8%E3%81%99%E3%82%8B%E3%83%AD%E3%82%B0%E3%81%A8%E5%87%BA%E5%8A%9B%E5%85%88" target="_blank">2. 対象とするログと出力先</a><ul>
+<li><a href="#21-%E8%BF%BD%E5%8A%A0%E3%81%A7%E6%A4%9C%E8%A8%8E%E3%81%97%E3%81%9F%E3%81%84%E3%83%AD%E3%82%B0" target="_blank">2.1. 追加で検討したいログ</a></li>
+<li><a href="#22-%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E5%81%B4%E3%81%AE%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%81%AB%E3%81%AF%E4%B8%8A%E9%99%90%E3%81%8C%E3%81%82%E3%82%8B" target="_blank">2.2. サービス側の保持期間には上限がある</a></li>
+</ul>
+</li>
+<li><a href="#3-%E3%83%AD%E3%82%B0%E3%82%92-3-%E3%81%A4%E3%81%AB%E5%88%86%E9%A1%9E%E3%81%97%E3%81%A6%E8%A6%81%E4%BB%B6%E3%82%92%E6%B1%BA%E3%82%81%E3%82%8B" target="_blank">3. ログを 3 つに分類して要件を決める</a></li>
+<li><a href="#4-cloudwatch-logs-%E3%81%AE%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E8%A8%AD%E8%A8%88" target="_blank">4. CloudWatch Logs の保持期間設計</a><ul>
+<li><a href="#41-%E6%97%A2%E5%AE%9A%E3%81%AF%E5%A4%B1%E5%8A%B9%E3%81%97%E3%81%AA%E3%81%84" target="_blank">4.1. 既定は「失効しない」</a></li>
+<li><a href="#42-cloudwatch-logs-%E3%81%AB-worm-%E6%A9%9F%E8%83%BD%E3%81%AF%E3%81%AA%E3%81%84" target="_blank">4.2. CloudWatch Logs に WORM 機能はない</a></li>
+<li><a href="#43-s3-%E3%81%B8%E3%81%AE%E8%BB%A2%E9%80%81%E6%96%B9%E6%B3%95" target="_blank">4.3. S3 への転送方法</a></li>
+<li><a href="#44-%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%81%AE%E6%B1%BA%E3%82%81%E6%96%B9" target="_blank">4.4. 保持期間の決め方</a></li>
+</ul>
+</li>
+<li><a href="#5-s3-object-lock--%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%8B%E3%83%B3%E3%82%B0--crr" target="_blank">5. S3 Object Lock + バージョニング + CRR</a><ul>
+<li><a href="#51-object-lock-%E3%81%AE%E5%9F%BA%E6%9C%AC" target="_blank">5.1. Object Lock の基本</a></li>
+<li><a href="#52-%E5%89%8A%E9%99%A4%E3%83%9E%E3%83%BC%E3%82%AB%E3%83%BC%E3%81%A8%E3%83%A9%E3%82%A4%E3%83%95%E3%82%B5%E3%82%A4%E3%82%AF%E3%83%AB" target="_blank">5.2. 削除マーカーとライフサイクル</a></li>
+<li><a href="#53-%E3%83%AC%E3%83%97%E3%83%AA%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3crr%E3%81%A8%E3%81%AE%E7%B5%84%E3%81%BF%E5%90%88%E3%82%8F%E3%81%9B" target="_blank">5.3. レプリケーション（CRR）との組み合わせ</a></li>
+<li><a href="#54-object-lock-%E3%81%A7%E9%98%B2%E3%81%92%E3%81%AA%E3%81%84%E3%82%82%E3%81%AE" target="_blank">5.4. Object Lock で防げないもの</a></li>
+<li><a href="#55-%E5%B0%8F%E3%81%95%E3%81%84%E3%83%AD%E3%82%B0%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%A8%E3%82%B9%E3%83%88%E3%83%AC%E3%83%BC%E3%82%B8%E3%82%AF%E3%83%A9%E3%82%B9" target="_blank">5.5. 小さいログファイルとストレージクラス</a></li>
+</ul>
+</li>
+<li><a href="#6-aws-backup-%E3%81%A7-s3-%E3%82%92%E4%BF%9D%E8%AD%B7%E3%81%99%E3%82%8B%E5%A0%B4%E5%90%88" target="_blank">6. AWS Backup で S3 を保護する場合</a></li>
+<li><a href="#7-object-lock--crr-%E3%81%A8-aws-backup-%E3%81%AE%E4%BD%BF%E3%81%84%E5%88%86%E3%81%91" target="_blank">7. Object Lock + CRR と AWS Backup の使い分け</a><ul>
+<li><a href="#71-%E7%9B%A3%E6%9F%BB%E3%83%AD%E3%82%B0%E3%81%AB-aws-backup-%E3%81%AF%E3%81%BB%E3%81%BC%E4%B8%8D%E8%A6%81" target="_blank">7.1. 監査ログに AWS Backup はほぼ不要</a></li>
+<li><a href="#72-s3-%E3%81%AE%E6%A5%AD%E5%8B%99%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AF%E9%80%86%E3%81%AB-aws-backup-%E3%81%8C%E5%90%91%E3%81%84%E3%81%A6%E3%81%84%E3%82%8B" target="_blank">7.2. S3 の業務データは逆に AWS Backup が向いている</a></li>
+<li><a href="#73-%E5%88%A4%E6%96%AD%E3%83%95%E3%83%AD%E3%83%BC" target="_blank">7.3. 判断フロー</a></li>
+</ul>
+</li>
+<li><a href="#8-%E3%83%9E%E3%83%AB%E3%82%A6%E3%82%A7%E3%82%A2%E3%81%AE%E6%BD%9C%E4%BC%8F%E6%9C%9F%E9%96%93%E3%81%A8%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93" target="_blank">8. マルウェアの潜伏期間と保持期間</a><ul>
+<li><a href="#81-%E6%BD%9C%E4%BC%8F%E6%9C%9F%E9%96%93%E3%81%AE%E7%B5%B1%E8%A8%88" target="_blank">8.1. 潜伏期間の統計</a></li>
+<li><a href="#82-%E3%83%AD%E3%82%B0%E3%81%A7%E3%81%AF%E3%81%95%E3%81%8B%E3%81%AE%E3%81%BC%E3%81%A3%E3%81%A6%E8%AA%BF%E6%9F%BB%E3%81%A7%E3%81%8D%E3%82%8B%E6%9C%9F%E9%96%93%E3%81%A8%E3%81%97%E3%81%A6%E5%8A%B9%E3%81%8F" target="_blank">8.2. ログでは「さかのぼって調査できる期間」として効く</a></li>
+<li><a href="#83-%E3%83%87%E3%83%BC%E3%82%BF%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%A7%E3%81%AF%E3%82%AF%E3%83%AA%E3%83%BC%E3%83%B3%E3%81%AA%E4%B8%96%E4%BB%A3%E3%82%92%E6%AE%8B%E3%81%99%E6%9C%9F%E9%96%93%E3%81%A8%E3%81%97%E3%81%A6%E5%8A%B9%E3%81%8F" target="_blank">8.3. データバックアップでは「クリーンな世代を残す期間」として効く</a></li>
+</ul>
+</li>
+<li><a href="#9-%E3%83%AD%E3%82%B0%E7%A8%AE%E5%88%A5%E3%81%94%E3%81%A8%E3%81%AE%E8%A8%AD%E8%A8%88%E4%BE%8B" target="_blank">9. ログ種別ごとの設計例</a></li>
+<li><a href="#10-%E8%90%BD%E3%81%A8%E3%81%97%E7%A9%B4" target="_blank">10. 落とし穴</a></li>
+<li><a href="#11-%E6%96%B9%E9%87%9D%E3%82%92%E6%B1%BA%E3%82%81%E3%82%8B%E3%81%9F%E3%82%81%E3%81%AE%E3%83%81%E3%82%A7%E3%83%83%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%88" target="_blank">11. 方針を決めるためのチェックリスト</a></li>
+<li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
+<li><a href="#%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99" target="_blank">参考資料</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="1. 「アーカイブ」「バックアップ」「イミュータブル保管」は目的が違う" duration="0">
+        <p>ログの保管方式で迷う原因の多くは、3 つの目的を区別しないまま「バックアップ」とひとまとめに呼んでいることにあります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>目的</p>
+</td><td colspan="1" rowspan="1"><p>守りたいもの</p>
+</td><td colspan="1" rowspan="1"><p>典型的な手段</p>
+</td><td colspan="1" rowspan="1"><p>「復元」の概念</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>アーカイブ</p>
+</td><td colspan="1" rowspan="1"><p>長期間・低コストで残すこと</p>
+</td><td colspan="1" rowspan="1"><p>S3 ライフサイクルで Glacier 系へ移行</p>
+</td><td colspan="1" rowspan="1"><p>ほぼない（読み出すだけ）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>バックアップ</p>
+</td><td colspan="1" rowspan="1"><p>壊れた・消えたデータを過去の時点に戻すこと</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup、スナップショット</p>
+</td><td colspan="1" rowspan="1"><p>ある（元の場所や別リソースへ戻す）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>イミュータブル保管</p>
+</td><td colspan="1" rowspan="1"><p>削除・改ざんされていないこと</p>
+</td><td colspan="1" rowspan="1"><p>S3 Object Lock、Backup Vault Lock</p>
+</td><td colspan="1" rowspan="1"><p>ない（消えないことが価値）</p>
+</td></tr>
+</table>
+<p>アプリケーションのデータは更新され続けるため、誤操作やランサムウェアで壊れた場合に「壊れる前」へ戻す必要があります。これがバックアップの役割です。</p>
+<p>一方、ログは基本的に追記のみのデータで、一度書かれたレコードを後から書き換える運用はしません。ログで問題になるのは「壊れること」よりも「消されること」「改ざんされること」「必要な期間が経つ前に失効すること」です。この違いを押さえると、ログに対して AWS Backup が必要になる場面はかなり限られることが分かります。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="2. 対象とするログと出力先" duration="0">
+        <p>本記事では、ALB + EC2 / ECS Fargate + Aurora を CloudFront と AWS WAF で公開する、よくある Web アプリケーション構成を想定します。各ログの主な出力先は次のとおりです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>ログ</p>
+</td><td colspan="1" rowspan="1"><p>主な出力先</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS CloudTrail（証跡）</p>
+</td><td colspan="1" rowspan="1"><p>S3（必須）、CloudWatch Logs（任意）</p>
+</td><td colspan="1" rowspan="1"><p>イベント履歴は証跡がなくても管理イベントを 90 日間参照できる</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Config</p>
+</td><td colspan="1" rowspan="1"><p>S3（設定履歴・スナップショット）</p>
+</td><td colspan="1" rowspan="1"><p>設定項目の履歴は Config 内にも保持される。Object Lock 有効バケットへの配信は非対応</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Amazon GuardDuty（検出結果）</p>
+</td><td colspan="1" rowspan="1"><p>S3 へのエクスポート、EventBridge</p>
+</td><td colspan="1" rowspan="1"><p>S3 エクスポートには KMS キーが必須</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Security Hub CSPM（検出結果）</p>
+</td><td colspan="1" rowspan="1"><p>EventBridge 経由で Firehose → S3 など</p>
+</td><td colspan="1" rowspan="1"><p>ネイティブの S3 エクスポート機能はない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora（RDS）のログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs</p>
+</td><td colspan="1" rowspan="1"><p>Aurora MySQL は audit / error / general / slowquery、Aurora PostgreSQL は postgresql など</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ALB アクセスログ</p>
+</td><td colspan="1" rowspan="1"><p>S3 のみ</p>
+</td><td colspan="1" rowspan="1"><p>バケットの暗号化は SSE-S3 のみ対応</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS WAF ログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs、S3、Firehose</p>
+</td><td colspan="1" rowspan="1"><p>出力先の名前は <code>aws-waf-logs-</code> で始める必要がある</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>CloudFront 標準ログ</p>
+</td><td colspan="1" rowspan="1"><p>v2: CloudWatch Logs、S3、Firehose / レガシー: S3</p>
+</td><td colspan="1" rowspan="1"><p>レガシー方式は ACL が有効なバケットが必要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>EC2 の OS ログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs（CloudWatch エージェント）</p>
+</td><td colspan="1" rowspan="1"><p>エージェント導入と設定が必要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Session Manager のセッションログ</p>
+</td><td colspan="1" rowspan="1"><p>S3、CloudWatch Logs</p>
+</td><td colspan="1" rowspan="1"><p>セッションの開始・終了 API 自体は CloudTrail に記録される</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ECS Fargate のコンテナログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs（<code>awslogs</code>）、FireLens 経由で Firehose / S3 など</p>
+</td><td colspan="1" rowspan="1"><p>タスク定義のログドライバーで指定する</p>
+</td></tr>
+</table>
+<p>💡 Aurora の監査をより厳密に行いたい場合は、データベースアクティビティストリーム（Kinesis Data Streams へ配信）も選択肢になります。</p>
+<h2 is-upgraded>2.1. 追加で検討したいログ</h2>
+<p>インシデント調査では「誰が（CloudTrail）」「どこと通信したか」「何を名前解決したか」を突き合わせることが多いため、次の 2 つも対象に含めることをおすすめします。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>ログ</p>
+</td><td colspan="1" rowspan="1"><p>主な出力先</p>
+</td><td colspan="1" rowspan="1"><p>調査での用途</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>VPC フローログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs、S3、Firehose</p>
+</td><td colspan="1" rowspan="1"><p>外部 C2 サーバーとの通信や横展開の痕跡を追う</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Route 53 Resolver クエリログ</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs、S3、Firehose</p>
+</td><td colspan="1" rowspan="1"><p>不審なドメインへの名前解決（DNS トンネリング等）を追う</p>
+</td></tr>
+</table>
+<p>「DNS ログ」と書くと、Route 53 のパブリックホストゾーンのクエリログを指す場合もあります。こちらは外部から自社ドメインへの問い合わせの記録で、VPC 内のリソースが何を名前解決したかは分かりません。侵害調査で必要になるのは Resolver クエリログの方です。</p>
+<p>S3 に重要データを置く場合は、オブジェクト単位の操作を残す CloudTrail の S3 データイベントも検討対象です。S3 サーバーアクセスログもありますが、後述のとおり Object Lock を有効にしたバケットを出力先にできません。</p>
+<h2 is-upgraded>2.2. サービス側の保持期間には上限がある</h2>
+<p>GuardDuty、Security Hub CSPM、CloudTrail のイベント履歴は、何もしなくてもコンソールで過去の情報を参照できます。ただし保持期間には上限があり、延長できません。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>サービス</p>
+</td><td colspan="1" rowspan="1"><p>サービス側での保持</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>CloudTrail イベント履歴</p>
+</td><td colspan="1" rowspan="1"><p>管理イベントを 90 日間</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>GuardDuty</p>
+</td><td colspan="1" rowspan="1"><p>検出結果を 90 日間</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Security Hub CSPM</p>
+</td><td colspan="1" rowspan="1"><p>アクティブな検出結果は最終更新から 90 日、アーカイブ済みは 30 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Config</p>
+</td><td colspan="1" rowspan="1"><p>設定項目の履歴を 30〜2,557 日の範囲で設定可能</p>
+</td></tr>
+</table>
+<p>90 日を超えて調査や監査に使う可能性があるなら、S3 へのエクスポートを最初から設計に入れておく必要があります。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="3. ログを 3 つに分類して要件を決める" duration="0">
+        <p>ログ種別ごとに個別に悩むより、まず性質の近いものをまとめて要件を決めた方が判断がぶれません。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>分類</p>
+</td><td colspan="1" rowspan="1"><p>該当するログ</p>
+</td><td colspan="1" rowspan="1"><p>改ざん防止</p>
+</td><td colspan="1" rowspan="1"><p>保持期間の目安</p>
+</td><td colspan="1" rowspan="1"><p>即時検索性</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>A. 監査・証跡系</p>
+</td><td colspan="1" rowspan="1"><p>CloudTrail、Config、Session Manager、Aurora の監査ログ</p>
+</td><td colspan="1" rowspan="1"><p>必須</p>
+</td><td colspan="1" rowspan="1"><p>規制・社内規程に従う（1 年以上が多い）</p>
+</td><td colspan="1" rowspan="1"><p>直近数か月のみ</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>B. セキュリティ分析系</p>
+</td><td colspan="1" rowspan="1"><p>GuardDuty、Security Hub CSPM、WAF、VPC フローログ、Resolver クエリログ、ALB / CloudFront アクセスログ</p>
+</td><td colspan="1" rowspan="1"><p>推奨</p>
+</td><td colspan="1" rowspan="1"><p>潜伏期間 + 調査期間をカバーする長さ（後述）</p>
+</td><td colspan="1" rowspan="1"><p>直近数週間〜数か月</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>C. 運用・トラブルシュート系</p>
+</td><td colspan="1" rowspan="1"><p>EC2 の OS ログ、ECS アプリログ、Aurora の error / slowquery ログ</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>障害調査に必要な長さ（数週間〜数か月）</p>
+</td><td colspan="1" rowspan="1"><p>高い</p>
+</td></tr>
+</table>
+<p>分類 A は「消されていない・改ざんされていないことを第三者に示せる」ことが価値の中心です。分類 C は調査が終われば価値が下がるため、保管コストを抑えることを優先します。分類 B はその中間で、セキュリティインシデントの調査材料として、ある程度長く改ざんされずに残っていることが求められます。</p>
+<p>基準として PCI DSS v4.0 の要件 10.5.1 がよく引き合いに出されます。監査ログを少なくとも 12 か月保持し、直近 3 か月分はすぐに分析できる状態にしておく、という内容です。準拠対象でなくても、分類 A・B の初期値として「12 か月保持・直近 3 か月はすぐ検索可能」から検討を始めると合意を取りやすくなります。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="4. CloudWatch Logs の保持期間設計" duration="0">
+        <h2 is-upgraded>4.1. 既定は「失効しない」</h2>
+<p>ロググループを作成した時点では保持期間が設定されておらず、ログは無期限に保存されます。RDS のログ発行や ECS の <code>awslogs</code> ドライバーが自動作成したロググループも同様です。放置するとストレージ料金が積み上がり続けるため、ロググループ作成時に必ず保持期間を設定する運用にします。</p>
+<p>設定できる値は次の 22 段階で、任意の日数は指定できません。</p>
+<pre><code language="language-text" class="language-text">1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653（日）
+</code></pre>
+<pre><code language="language-sh" class="language-sh">aws logs put-retention-policy \
+  --log-group-name /aws/rds/cluster/my-aurora-cluster/audit \
+  --retention-in-days 90
+</code></pre>
+<p>💡 AWS Config のマネージドルール <code>cw-loggroup-retention-period-check</code> を使うと、保持期間が基準（既定は 365 日）より短いロググループを検出できます。ただし保持期間が未設定（失効しない）のロググループは「準拠」と判定されるため、未設定の検出には使えません。未設定を防ぐには、IaC でロググループを明示的に作成し保持期間を指定する運用が確実です。</p>
+<p>ロググループには Standard と Essentials（旧称 Infrequent Access）の 2 つのログクラスがあります。Essentials は取り込み料金が安い代わりに、サブスクリプションフィルターやメトリクスフィルター、Live Tail などが使えません。ログクラスは作成後に変更できないため、「S3 へ転送するロググループ」を Essentials にするとサブスクリプションフィルターが使えず困ることになります。</p>
+<h2 is-upgraded>4.2. CloudWatch Logs に WORM 機能はない</h2>
+<p>CloudWatch Logs には、Object Lock のようにログを一定期間削除不可にする機能がありません。<code>logs:DeleteLogGroup</code> や <code>logs:PutRetentionPolicy</code> の権限を持つプリンシパルであれば、ロググループの削除や保持期間の短縮ができてしまいます。</p>
+<p>そのため、改ざん防止が必要な分類 A・B のログについては、CloudWatch Logs を「直近の検索・アラート用」と位置づけ、長期保管と改ざん防止は S3 側で担う構成が基本になります。CloudWatch Logs 側は SCP で削除や保持期間変更を制限しておくと、運用ミスや侵害時の証拠隠滅を防ぎやすくなります。</p>
+<pre><code language="language-json" class="language-json">{
+  &#34;Version&#34;: &#34;2012-10-17&#34;,
+  &#34;Statement&#34;: [
+    {
+      &#34;Sid&#34;: &#34;DenyLogTampering&#34;,
+      &#34;Effect&#34;: &#34;Deny&#34;,
+      &#34;Action&#34;: [
+        &#34;logs:DeleteLogGroup&#34;,
+        &#34;logs:DeleteLogStream&#34;,
+        &#34;logs:PutRetentionPolicy&#34;
+      ],
+      &#34;Resource&#34;: &#34;*&#34;,
+      &#34;Condition&#34;: {
+        &#34;ArnNotLike&#34;: {
+          &#34;aws:PrincipalArn&#34;: &#34;arn:aws:iam::*:role/LogAdminRole&#34;
+        }
+      }
+    }
+  ]
+}
+</code></pre>
+<p>⚠️ 上記は例です。CDK や CloudFormation でロググループを管理している場合、デプロイ用ロールも除外対象に含めないとスタック更新が失敗します。</p>
+<h2 is-upgraded>4.3. S3 への転送方法</h2>
+<p>CloudWatch Logs から S3 へ移す方法は 2 つあります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>方法</p>
+</td><td colspan="1" rowspan="1"><p>特徴</p>
+</td><td colspan="1" rowspan="1"><p>向いている用途</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>エクスポートタスク（<code>CreateExportTask</code>）</p>
+</td><td colspan="1" rowspan="1"><p>期間を指定して一括エクスポート。データがエクスポート可能になるまで最大 12 時間かかる</p>
+</td><td colspan="1" rowspan="1"><p>単発の調査、移行時の一括退避</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>サブスクリプションフィルター + Data Firehose</p>
+</td><td colspan="1" rowspan="1"><p>ほぼリアルタイムで継続的に S3 へ配信</p>
+</td><td colspan="1" rowspan="1"><p>継続的なアーカイブ</p>
+</td></tr>
+</table>
+<p>AWS ドキュメントでは、エクスポートタスクを継続的なアーカイブ手段として定期実行することは推奨されておらず、サブスクリプションの利用が案内されています。WAF、VPC フローログ、Resolver クエリログ、CloudFront 標準ログ（v2）のように最初から S3 へ直接出力できるログは、CloudWatch Logs を経由せず S3 に出す方がシンプルで安価です。</p>
+<h2 is-upgraded>4.4. 保持期間の決め方</h2>
+<p>CloudWatch Logs の保持期間は「Logs Insights やアラームで日常的に参照する期間」で決め、それより古いものは S3 で保管するという分担にします。目安は次のとおりです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>分類</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs の保持期間（例）</p>
+</td><td colspan="1" rowspan="1"><p>長期保管</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>A. 監査・証跡系</p>
+</td><td colspan="1" rowspan="1"><p>90 日</p>
+</td><td colspan="1" rowspan="1"><p>S3（Object Lock）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>B. セキュリティ分析系</p>
+</td><td colspan="1" rowspan="1"><p>90 日</p>
+</td><td colspan="1" rowspan="1"><p>S3（Object Lock）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>C. 運用・トラブルシュート系</p>
+</td><td colspan="1" rowspan="1"><p>30〜90 日</p>
+</td><td colspan="1" rowspan="1"><p>必要なら S3（ロックなし）、不要なら CloudWatch Logs のみ</p>
+</td></tr>
+</table>
+<p>分類 C のログに長期保管の要件がなければ、S3 へ転送せず CloudWatch Logs の保持期間で失効させるのが最もシンプルです。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="5. S3 Object Lock &#43; バージョニング &#43; CRR" duration="0">
+        <h2 is-upgraded>5.1. Object Lock の基本</h2>
+<p>S3 Object Lock は、オブジェクトのバージョンを WORM（Write Once Read Many）で保護する機能です。バージョニングが有効なバケットでのみ動作し、一度有効にすると Object Lock の無効化やバージョニングの停止はできません。2023 年 11 月以降は、既存のバケットでも Object Lock を有効化できるようになりました。ただし、バケットのデフォルト保持期間が適用されるのは有効化した後に書き込まれたオブジェクトだけです。既存のオブジェクトをロックするには、S3 バッチオペレーションなどで個別に保持期間を設定します。</p>
+<p>保持モードは 2 種類です。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>モード</p>
+</td><td colspan="1" rowspan="1"><p>保持期間中の削除・上書き</p>
+</td><td colspan="1" rowspan="1"><p>保持期間の短縮</p>
+</td><td colspan="1" rowspan="1"><p>用途</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ガバナンスモード</p>
+</td><td colspan="1" rowspan="1"><p><code>s3:BypassGovernanceRetention</code> 権限を持つユーザーは可能</p>
+</td><td colspan="1" rowspan="1"><p>同権限で可能</p>
+</td><td colspan="1" rowspan="1"><p>誤削除防止、設定の試行</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>コンプライアンスモード</p>
+</td><td colspan="1" rowspan="1"><p>ルートユーザーを含め誰も不可</p>
+</td><td colspan="1" rowspan="1"><p>不可（延長のみ可）</p>
+</td><td colspan="1" rowspan="1"><p>規制対応、改ざん防止の証明</p>
+</td></tr>
+</table>
+<p>保持期間とは別に、期限を持たないリーガルホールドもあります。訴訟や監査で保全が必要になったログに個別に設定し、解除するまで削除できなくする用途に使います。</p>
+<p>コンプライアンスモードで保持期間内のオブジェクトを消す方法は、AWS アカウント自体の削除しかありません。最初はガバナンスモードで動作とコストを確認し、問題がなければコンプライアンスモードに切り替える進め方が安全です。</p>
+<h2 is-upgraded>5.2. 削除マーカーとライフサイクル</h2>
+<p>Object Lock が保護するのは「オブジェクトのバージョン」です。バージョン ID を指定しない通常の削除リクエストは成功し、削除マーカーが追加されます。保護されたバージョン自体は残っているため削除マーカーを消せば元に戻せますが、削除マーカー自体は WORM 保護の対象外です。</p>
+<p>ライフサイクルルールは Object Lock と併用できます。</p>
+<ul>
+<li>ストレージクラスの移行（Standard → Glacier Flexible Retrieval など）は保持期間中でも実行され、移行後もロックは維持される</li>
+<li>有効期限切れによる削除は、ロック中のバージョンには適用されない</li>
+<li>保持期間が切れた後に削除させたい場合は、「非現行バージョンの削除」と「期限切れの削除マーカーの削除」も設定する</li>
+</ul>
+<p>Glacier 系のストレージクラスには最低保存期間（Glacier Instant Retrieval / Flexible Retrieval は 90 日、Deep Archive は 180 日）があります。移行のタイミングと保持期間の終わりが近いと、早期削除料金が発生する点に注意します。小さいファイルが多いログでは、移行自体が割高になることもあります（5.5 で説明します）。</p>
+<h2 is-upgraded>5.3. レプリケーション（CRR）との組み合わせ</h2>
+<p>Object Lock だけでは、リージョン障害やアカウント閉鎖に対応できません。保管先を別アカウント・別リージョンへ複製するのが CRR（Cross-Region Replication）です。</p>
+<p>Object Lock と CRR を組み合わせる場合の要件は次のとおりです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>項目</p>
+</td><td colspan="1" rowspan="1"><p>要件</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>バージョニング</p>
+</td><td colspan="1" rowspan="1"><p>送信元・送信先ともに有効</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Object Lock</p>
+</td><td colspan="1" rowspan="1"><p>送信元で有効なら送信先でも有効にする必要がある</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>IAM ロール</p>
+</td><td colspan="1" rowspan="1"><p>通常のレプリケーション権限に加えて <code>s3:GetObjectRetention</code> と <code>s3:GetObjectLegalHold</code> が必要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ロック設定</p>
+</td><td colspan="1" rowspan="1"><p>レプリカには送信元オブジェクトの保持モード・保持期間が引き継がれる</p>
+</td></tr>
+</table>
+<p>レプリケーションはバージョン ID を指定した削除を複製しません。送信元で誰かがバージョンを削除しても、送信先のレプリカは残ります。削除マーカーの複製は設定で選べるため、ログ用途では複製しない設定にしておくと、送信先での見え方が変わりません。</p>
+<p>既存オブジェクトは自動では複製されないため、後から CRR を設定する場合は S3 バッチレプリケーションで既存分を複製します。</p>
+<p>ログ集約用の専用アカウント（AWS Control Tower の Log Archive アカウントなど）に集め、そこからさらに別リージョンへ CRR する構成にすると、ワークロードアカウントが侵害されても保管済みのログには手が届きません。</p>
+<p>AWS Control Tower を使う場合、ログアーカイブ用バケットの保持期間は既定で 1 年、そのアクセスログ用バケットは 10 年に設定され、最長 15 年まで変更できます。Control Tower の既定値は保持期間を決める際の出発点として使えますが、Object Lock は既定では設定されません。</p>
+<p>CRR を運用するうえでは、次の点も押さえておきます。</p>
+<ul>
+<li>送信先バケットは、送信元とは独立した KMS キーで暗号化する（送信元のキーが削除されても、レプリカは読める状態で残る）</li>
+<li>レプリケーションの失敗を S3 イベント通知などで検知し、SCP で <code>s3:PutReplicationConfiguration</code> を制限する</li>
+<li>複製の完了時間に保証が必要なら、S3 Replication Time Control（RTC）を使う</li>
+</ul>
+<p>⚠️ 同じアカウント内で別リージョンへ複製しただけでは、ランサムウェア対策としては不十分です。管理者権限を奪われれば、複製先の設定も変更できてしまいます。リージョン障害への備え（DR）と、侵害への備え（隔離）は分けて考えます。</p>
+<h2 is-upgraded>5.4. Object Lock で防げないもの</h2>
+<p>Object Lock は削除・上書きを防ぎますが、次のリスクは残ります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>リスク</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td><td colspan="1" rowspan="1"><p>対策</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>KMS キーの削除・無効化</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS で暗号化したログは、キーが削除されると読めなくなる</p>
+</td><td colspan="1" rowspan="1"><p>キーポリシーと SCP で <code>kms:ScheduleKeyDeletion</code> / <code>kms:DisableKey</code> を制限、削除予約を検知</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ログ出力の停止</p>
+</td><td colspan="1" rowspan="1"><p>既存ログは消えなくても、以降のログが出なくなる</p>
+</td><td colspan="1" rowspan="1"><p>CloudTrail の <code>StopLogging</code>、<code>DeleteTrail</code>、レプリケーション設定変更を SCP で拒否・検知</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>バケットポリシーの変更</p>
+</td><td colspan="1" rowspan="1"><p>読み取り権限を奪われると調査に使えない</p>
+</td><td colspan="1" rowspan="1"><p>ログアーカイブアカウントへの分離、SCP</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>出力元が Object Lock バケットに非対応</p>
+</td><td colspan="1" rowspan="1"><p>S3 サーバーアクセスログと AWS Config の配信チャネルは、Object Lock 有効バケットを出力先にできない</p>
+</td><td colspan="1" rowspan="1"><p>後述</p>
+</td></tr>
+</table>
+<p>Session Manager のセッションログは、EC2 インスタンスロールの権限で S3 に書き込まれます。インスタンスロールには書き込み先のプレフィックスを自インスタンス・自アカウント分だけに絞った <code>s3:PutObject</code> を与え、他のログを上書きされないようにします。</p>
+<p>ALB アクセスログは出力先バケットの暗号化が SSE-S3 のみサポートされており、SSE-KMS のバケットには出力できません。ALB 用のログバケットは SSE-S3 で作成します。また、サービスが直接 Object Lock バケットへ書き込む構成にする場合は、各サービスのドキュメントで要件を確認し、テスト環境で配信を確かめてから本番に適用してください。</p>
+<p>出力元が Object Lock に対応していないログは、次のいずれかで保護します。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>方法</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td><td colspan="1" rowspan="1"><p>注意点</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Backup + Vault Lock</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock なしのバケットを AWS Backup の対象にする</p>
+</td><td colspan="1" rowspan="1"><p>7 章で「ログには原則不要」とした AWS Backup が、ここでは有効な選択肢になる</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>別手段で記録を補う</p>
+</td><td colspan="1" rowspan="1"><p>S3 サーバーアクセスログの代わりに CloudTrail の S3 データイベントを使う</p>
+</td><td colspan="1" rowspan="1"><p>データイベントは件数に応じて課金される</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Object Lock バケットへの複製</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock なしの配信先から、Object Lock ありのバケットへ CRR する</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock なしの送信元から複製したレプリカに、送信先のデフォルト保持期間が適用されるかは公式ドキュメントで明記されていない。採用前に検証が必要</p>
+</td></tr>
+</table>
+<p>AWS Config については、設定項目の履歴が Config 内にも最大 2,557 日保持されること、Config の設定変更自体が CloudTrail に記録されることも踏まえて、どこまで保護するかを決めます。AWS Control Tower が作成するログアーカイブ用バケットには CloudTrail と Config のログが同じバケットに集約されるため、Control Tower 環境で Object Lock を追加する場合はこの制約に注意が必要です。</p>
+<p>CloudTrail は Object Lock とは別に、ログファイルの整合性検証機能を持っています。有効にすると 1 時間ごとにダイジェストファイル（SHA-256 ハッシュと RSA 署名）が配信され、ログファイルが変更・削除されていないことを AWS CLI で検証できます。Object Lock は「消させない」、整合性検証は「改ざんされていないことを示す」機能なので、監査ログでは両方を有効にします。</p>
+<pre><code language="language-sh" class="language-sh">aws cloudtrail validate-logs \
+  --trail-arn arn:aws:cloudtrail:ap-northeast-1:111122223333:trail/org-trail \
+  --start-time 2026-10-01T00:00:00Z
+</code></pre>
+<h2 is-upgraded>5.5. 小さいログファイルとストレージクラス</h2>
+<p>CloudTrail、ALB アクセスログ、VPC フローログなどは、数 KB〜数十 KB の小さなファイルを大量に出力することがあります。イベントの少ないアカウント・リージョンほど 1 ファイルあたりのサイズは小さくなります。大きなファイルを前提にした「90 日後に Glacier へ」というライフサイクルをそのまま当てはめると、かえって高くつきます。</p>
+<p>小さいオブジェクトで効いてくる課金は次の 3 つです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>課金</p>
+</td><td colspan="1" rowspan="1"><p>対象</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>最小課金サイズ</p>
+</td><td colspan="1" rowspan="1"><p>Standard-IA、One Zone-IA、Glacier Instant Retrieval</p>
+</td><td colspan="1" rowspan="1"><p>128 KB 未満のオブジェクトも 128 KB として課金</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>オブジェクトごとのオーバーヘッド</p>
+</td><td colspan="1" rowspan="1"><p>Glacier Flexible Retrieval、Deep Archive</p>
+</td><td colspan="1" rowspan="1"><p>1 オブジェクトあたり 40 KB（8 KB は Standard の単価、32 KB は移行先の単価）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>移行リクエスト料金</p>
+</td><td colspan="1" rowspan="1"><p>すべての移行</p>
+</td><td colspan="1" rowspan="1"><p>1 オブジェクトの移行が 1 リクエストとして課金</p>
+</td></tr>
+</table>
+<p>東京リージョンの単価（AWS Price List API、2026 年 9〜10 月時点）で、Standard から各クラスへ移行した場合を 100 万オブジェクトあたりで試算すると、次のようになります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>オブジェクトサイズ</p>
+</td><td colspan="1" rowspan="1"><p>Standard の月額</p>
+</td><td colspan="1" rowspan="1"><p>Standard-IA</p>
+</td><td colspan="1" rowspan="1"><p>Glacier IR</p>
+</td><td colspan="1" rowspan="1"><p>Glacier Flexible</p>
+</td><td colspan="1" rowspan="1"><p>Deep Archive</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>4 KB</p>
+</td><td colspan="1" rowspan="1"><p>$0.10</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>16 KB</p>
+</td><td colspan="1" rowspan="1"><p>$0.38</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>回収に 655 か月</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>64 KB</p>
+</td><td colspan="1" rowspan="1"><p>$1.53</p>
+</td><td colspan="1" rowspan="1"><p>割高</p>
+</td><td colspan="1" rowspan="1"><p>回収に 22 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 37 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 56 か月</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>128 KB</p>
+</td><td colspan="1" rowspan="1"><p>$3.05</p>
+</td><td colspan="1" rowspan="1"><p>回収に 7 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 8 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 16 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 25 か月</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>1 MB</p>
+</td><td colspan="1" rowspan="1"><p>$24.41</p>
+</td><td colspan="1" rowspan="1"><p>回収に 1 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 1 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 2 か月</p>
+</td><td colspan="1" rowspan="1"><p>回収に 3 か月</p>
+</td></tr>
+</table>
+<p>「割高」は移行後の月額が Standard より高くなること、「回収に N か月」は移行リクエスト料金を保管料の差額で取り戻すまでの期間です。試算に使った単価は次のとおりです。</p>
+<pre><code language="language-text" class="language-text">保管（GB-月）: Standard $0.025 / Standard-IA $0.0138 / Glacier IR $0.005 / Glacier Flexible $0.0045 / Deep Archive $0.002
+移行（1,000 件）: Standard-IA $0.01 / Glacier IR $0.02 / Glacier Flexible $0.03426 / Deep Archive $0.065
+</code></pre>
+<p>この表から、次のことが分かります。</p>
+<ul>
+<li>数十 KB 以下のログは、どのクラスに移しても得にならないか、回収に保持期間より長い年月がかかる。Standard のまま置いて、保持期間が過ぎたら削除するのが最も安い</li>
+<li>小さいログは保管料自体が小さい（16 KB のファイル 100 万個で月 $0.38）。コストの大半はファイル数に比例するリクエスト料金で決まる</li>
+<li>128 KB 以上で 1 年以上保持するログなら、Glacier IR や Deep Archive への移行が効く</li>
+</ul>
+<p>S3 ライフサイクルは、2024 年 9 月以降に作成・変更したルールでは、128 KB 未満のオブジェクトを既定で移行しません。<code>ObjectSizeGreaterThan</code> で下限を下げると小さいオブジェクトも移行対象になりますが、上の試算のとおり逆効果になりやすいため、既定の動作のまま使います。移行の要否は、S3 Inventory や S3 Storage Lens でバケットのオブジェクトサイズの分布を確認してから判断します。</p>
+<p>CRR でレプリカのストレージクラスを Deep Archive などに直接指定する場合も、同じ考え方が当てはまります。レプリカ 1 件ごとにリクエスト料金と 40 KB のオーバーヘッドがかかるため、小さいログの複製先は Standard にしておく方が安くなることがあります。</p>
+<p>ファイルを大きくできるログは、出力側で調整します。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>出力経路</p>
+</td><td colspan="1" rowspan="1"><p>調整方法</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Data Firehose 経由（CloudWatch Logs のサブスクリプション、WAF など）</p>
+</td><td colspan="1" rowspan="1"><p>バッファのサイズ・間隔を大きくして、1 ファイルにまとめる量を増やす</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>サービスが S3 に直接出力（CloudTrail、ALB など）</p>
+</td><td colspan="1" rowspan="1"><p>出力側では調整できない。Standard のまま保管する</p>
+</td></tr>
+</table>
+<p>⚠️ 小さいファイルを後から結合（コンパクション）してまとめる方法もありますが、ログでは注意が必要です。元のファイルが Object Lock で保護されていると、結合しても保持期間が切れるまで元のファイルを削除できず、保管量が二重になります。また、CloudTrail の整合性検証（<code>validate-logs</code>）は、CloudTrail が配信した場所にある元のファイルを検証します。結合や移動をしたファイルは AWS CLI で検証できなくなるため、CloudTrail のログは結合しないでください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="6. AWS Backup で S3 を保護する場合" duration="0">
+        <p>AWS Backup は S3 バケットをバックアップ対象にできます。主な仕様は次のとおりです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>項目</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>前提</p>
+</td><td colspan="1" rowspan="1"><p>バケットのバージョニングが必須</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>継続的バックアップ</p>
+</td><td colspan="1" rowspan="1"><p>過去 35 日以内の任意の時点に復元（PITR）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>定期バックアップ</p>
+</td><td colspan="1" rowspan="1"><p>最長 99 年保持</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>対象ストレージクラス</p>
+</td><td colspan="1" rowspan="1"><p>Standard、Standard-IA、One Zone-IA、Glacier Instant Retrieval、Intelligent-Tiering（Glacier Flexible Retrieval と Deep Archive は対象外）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>コールドストレージ移行</p>
+</td><td colspan="1" rowspan="1"><p>S3 のバックアップは非対応</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>バックアップ範囲</p>
+</td><td colspan="1" rowspan="1"><p>開始時点の全オブジェクト（非現行バージョン・削除マーカーを含む）</p>
+</td></tr>
+</table>
+<p>保護機能として、次の 3 つがあります。</p>
+<ol type="1">
+<li>Vault Lock: バックアップボールトを WORM 化します。コンプライアンスモードでは最低 3 日（72 時間）の猶予期間が過ぎるとロックを解除できなくなります。</li>
+<li>論理エアギャップボールト: コンプライアンスモードのロックが組み込まれたボールトで、AWS RAM で別アカウントに共有して復元できます。</li>
+<li>Malware Protection: GuardDuty Malware Protection と連携し、EC2・EBS・S3 のリカバリポイントをスキャンします。S3 の継続的バックアップでは、マルウェアが検出されていない最新の時点を特定する API（<code>GetPITRMalwareScanResults</code>）も用意されています。</li>
+</ol>
+<p>バックアップがどの KMS キーで暗号化されるかは、リソースによって異なります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>リソース</p>
+</td><td colspan="1" rowspan="1"><p>バックアップの暗号化</p>
+</td><td colspan="1" rowspan="1"><p>元リソースのキーへの依存</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>S3</p>
+</td><td colspan="1" rowspan="1"><p>ボールトの KMS キーで暗号化し直す（独立した暗号化）</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>EBS / EC2</p>
+</td><td colspan="1" rowspan="1"><p>元ボリュームと同じキー</p>
+</td><td colspan="1" rowspan="1"><p>あり</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora / RDS</p>
+</td><td colspan="1" rowspan="1"><p>元クラスター・インスタンスと同じキー</p>
+</td><td colspan="1" rowspan="1"><p>あり</p>
+</td></tr>
+</table>
+<p>EBS や Aurora のバックアップは、Vault Lock で削除を防いでも、元のキーが削除されれば復元できなくなります。別アカウント・別リージョンへのコピーはコピー先ボールトのキーで暗号化し直されるため、元のキーが失われた場合の復旧手段になります。</p>
+<p>また、Vault Lock を設定したボールトでは、復旧ポイントのライフサイクル変更が拒否されます。インシデントの調査中に古い復旧ポイントが期限切れで消えるのを止めたい場合は、リーガルホールドを使います。リーガルホールドは、リソースの種類・ID・作成日の範囲で対象を指定し、解除するまで削除を止める機能です。ただし、継続的バックアップには適用できません。</p>
+<p>注意したいのは、CloudWatch Logs が AWS Backup の対象リソースに含まれていないことです。CloudWatch Logs のログを保護するには、S3 へ転送してから S3 側で保護する以外の方法はありません。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="7. Object Lock &#43; CRR と AWS Backup の使い分け" duration="0">
+        <table>
+<tr><td colspan="1" rowspan="1"><p>観点</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock + バージョニング + CRR</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup（S3）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>守るもの</p>
+</td><td colspan="1" rowspan="1"><p>個々のログファイルの削除・上書き</p>
+</td><td colspan="1" rowspan="1"><p>バケット全体を過去の時点に戻せること</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>WORM</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock（コンプライアンス / ガバナンス）</p>
+</td><td colspan="1" rowspan="1"><p>Vault Lock、論理エアギャップボールト</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>別アカウント・別リージョン</p>
+</td><td colspan="1" rowspan="1"><p>CRR で常時複製</p>
+</td><td colspan="1" rowspan="1"><p>クロスアカウント / クロスリージョンコピー（継続的バックアップのコピーは PITR 不可）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Glacier 系への移行</p>
+</td><td colspan="1" rowspan="1"><p>ライフサイクルで可能、ロックも維持</p>
+</td><td colspan="1" rowspan="1"><p>Glacier Flexible Retrieval / Deep Archive のオブジェクトは対象外、コールドストレージ移行も不可</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>長期保管コスト</p>
+</td><td colspan="1" rowspan="1"><p>Glacier 系で安くできる</p>
+</td><td colspan="1" rowspan="1"><p>ソースバケットと Backup ストレージの二重課金になりやすい</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>一元管理・監査レポート</p>
+</td><td colspan="1" rowspan="1"><p>自前で設計（Config ルール、S3 Inventory 等）</p>
+</td><td colspan="1" rowspan="1"><p>Backup Audit Manager、組織単位のバックアップポリシー</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>マルウェアスキャン</p>
+</td><td colspan="1" rowspan="1"><p>別途 GuardDuty Malware Protection for S3 等を構成</p>
+</td><td colspan="1" rowspan="1"><p>Malware Protection と統合</p>
+</td></tr>
+</table>
+<h2 is-upgraded>7.1. 監査ログに AWS Backup はほぼ不要</h2>
+<p>監査・証跡系のログに求められるのは「消えない」「改ざんされていないことを示せる」「必要な期間読める」の 3 点で、「過去の時点に戻す」必要はありません。これらは Object Lock（コンプライアンスモード）、別アカウントへの CRR、CloudTrail の整合性検証で満たせます。</p>
+<p>ここに AWS Backup を重ねても、同じログのコピーがもう 1 つ増えるだけです。AWS Backup が上乗せできるのは「元のバケットの KMS キーが削除されても読めるコピー」くらいですが、これは CRR の送信先を独立したキーで暗号化すれば同じ効果が得られます。リージョン障害時には、AWS Backup だとまず復元してからでないと調査に使えないため、すぐ読める CRR のレプリカの方が向いています。さらに、ライフサイクルで Glacier Flexible Retrieval / Deep Archive へ移したオブジェクトはバックアップ対象外になるため、長期アーカイブとの相性もよくありません。ログ用バケットについては、Object Lock + バージョニング + CRR を標準とし、AWS Backup の対象から外すのが合理的です。</p>
+<p>AWS Backup を検討すべきなのは、次のような場合です。</p>
+<ul>
+<li>出力元が Object Lock 有効バケットに対応していないログ（AWS Config、S3 サーバーアクセスログ）を保護したい</li>
+<li>組織のポリシーで「すべての保護対象を AWS Backup で一元管理し、Audit Manager でレポートする」ことが求められている</li>
+<li>S3 に置いているのがログではなく、アプリケーションが更新するデータ（ユーザーのアップロードファイル等）である</li>
+<li>マルウェアスキャン済みの「クリーンな時点」を特定して復元する運用が要件になっている</li>
+</ul>
+<h2 is-upgraded>7.2. S3 の業務データは逆に AWS Backup が向いている</h2>
+<p>ログとは反対に、アプリケーションが更新・削除する業務データを S3 に置く場合は、AWS Backup + Vault Lock の方が適しています。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>観点</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup + Vault Lock</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock + バージョニング + CRR</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>特定時点への復元</p>
+</td><td colspan="1" rowspan="1"><p>継続的バックアップで 35 日以内の任意の時点に戻せる</p>
+</td><td colspan="1" rowspan="1"><p>S3 には時点を指定して戻す機能がなく、復元処理を自作する必要がある</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>元の KMS キーへの依存</p>
+</td><td colspan="1" rowspan="1"><p>なし（ボールトのキーで暗号化し直す）</p>
+</td><td colspan="1" rowspan="1"><p>あり</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>保持期間の段階設定</p>
+</td><td colspan="1" rowspan="1"><p>日次・週次・月次で別々に設定できる</p>
+</td><td colspan="1" rowspan="1"><p>ロック中の全バージョンが同じ扱い</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>頻繁に更新されるデータのコスト</p>
+</td><td colspan="1" rowspan="1"><p>バックアップ時点の状態だけ残る</p>
+</td><td colspan="1" rowspan="1"><p>上書きのたびに増えるバージョンが、すべて保持期間中は削除できない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>個人情報の削除依頼</p>
+</td><td colspan="1" rowspan="1"><p>保持期間が過ぎれば消える</p>
+</td><td colspan="1" rowspan="1"><p>コンプライアンスモードでは保持期間中に物理削除できない</p>
+</td></tr>
+</table>
+<p>CRR はバックアップではない点にも注意が必要です。ランサムウェアが送信元のオブジェクトを暗号化して上書きすると、その暗号化されたバージョンも送信先へ複製されます。Object Lock があれば以前のバージョンは残りますが、どのバージョンが攻撃前のものかを特定し、まとめて戻す仕組みを自前で用意しなければなりません。</p>
+<h2 is-upgraded>7.3. 判断フロー</h2>
+<pre><code language="language-mermaid" class="language-mermaid">flowchart TD
+    A[対象のデータ] --&gt; B{アプリが更新・削除する&lt;br/&gt;データか？}
+    B -- はい --&gt; C[AWS Backup&lt;br/&gt;継続的 + 定期バックアップ&lt;br/&gt;Vault Lock / 論理エアギャップ]
+    B -- いいえ（追記のみのログ） --&gt; D{改ざん防止・証跡性が&lt;br/&gt;求められるか？}
+    D -- はい --&gt; E[S3 Object Lock&lt;br/&gt;+ バージョニング&lt;br/&gt;+ 別アカウントへ CRR]
+    D -- いいえ --&gt; F{長期保管の&lt;br/&gt;要件があるか？}
+    F -- はい --&gt; G[S3 + ライフサイクル&lt;br/&gt;Glacier 系へ移行]
+    F -- いいえ --&gt; H[CloudWatch Logs の&lt;br/&gt;保持期間で失効]
+    E --&gt; I{組織で Backup 一元管理が&lt;br/&gt;必須か？}
+    I -- はい --&gt; J[AWS Backup を追加&lt;br/&gt;Glacier 系非対応に注意]
+    I -- いいえ --&gt; K[Object Lock + CRR で完結]
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="8. マルウェアの潜伏期間と保持期間" duration="0">
+        <h2 is-upgraded>8.1. 潜伏期間の統計</h2>
+<p>攻撃者が侵入してから検知されるまでの期間（ドウェルタイム）について、Mandiant の M-Trends では次の数値が公表されています。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>レポート</p>
+</td><td colspan="1" rowspan="1"><p>対象年</p>
+</td><td colspan="1" rowspan="1"><p>全体の中央値</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>M-Trends 2025</p>
+</td><td colspan="1" rowspan="1"><p>2024 年</p>
+</td><td colspan="1" rowspan="1"><p>11 日</p>
+</td><td colspan="1" rowspan="1"><p>外部からの通知で発覚したケースは 26 日、攻撃者自身の通知（ランサムウェア等）で発覚したケースは 5 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>M-Trends 2026</p>
+</td><td colspan="1" rowspan="1"><p>2025 年</p>
+</td><td colspan="1" rowspan="1"><p>14 日</p>
+</td><td colspan="1" rowspan="1"><p>サイバー諜報、北朝鮮 IT ワーカー関連のインシデントに限ると中央値 122 日。BRICKSTORM は約 400 日</p>
+</td></tr>
+</table>
+<p>ここで見落としやすいのは、これらが中央値だという点です。半数のインシデントはこれより長く、攻撃の種類によっては中央値でも 4 か月（122 日）に達します。全体の中央値である 2 週間に合わせて保持期間を決めると、検知が遅れたインシデントの多くで調査材料が足りなくなります。M-Trends 2026 は、潜伏期間が約 400 日に達した BRICKSTORM を例に、標準的な 90 日のログ保持では初期侵入経路も侵害の範囲も把握できないと指摘しています。</p>
+<p>ランサムウェアについては、M-Trends 2026 に次の記載もあります。</p>
+<ul>
+<li>ランサムウェアの初期侵入経路で最も多かったのは「過去の侵害」で 30%（2024 年は 15%）。別の攻撃者が以前に残した足場（バックドアや盗んだ認証情報など、環境に再び入るための手段）から展開されるケースが増えている</li>
+<li>ランサムウェアの攻撃者が、クラウドストレージ上のバックアップオブジェクトを積極的に削除している</li>
+</ul>
+<p>ランサムウェア自体は脅迫で短期間に発覚しても、戻すべきなのは「最初に侵入される前」の状態です。発覚までの日数だけで保持期間を決めると、足場が残った状態に戻してしまう可能性があります。</p>
+<h2 is-upgraded>8.2. ログでは「さかのぼって調査できる期間」として効く</h2>
+<p>ログファイル自体がマルウェアに感染して「汚染された世代」になることは、通常ありません。ログにとって潜伏期間が意味するのは「侵入の痕跡が残っている時点までさかのぼれるか」です。</p>
+<pre><code language="language-text" class="language-text">ログの保持期間 ≧ 潜伏期間（侵入〜検知） + 調査・判断期間 + 余裕
+</code></pre>
+<p>たとえば侵入から検知まで 6 か月かかった場合、検知時点から 6 か月以上前のログが残っていなければ、初期侵入の経路を特定できません。分類 A・B のログを最低 12 か月保持する設計は、規制対応だけでなく、検知が遅れたインシデントの調査に備える意味もあります。</p>
+<p>攻撃者は侵入後に痕跡を消そうとするため、潜伏期間中にログを削除・改ざんされないことも必要です。ここで Object Lock が効きます。</p>
+<p>調査用のログ（VPC フローログ、Resolver クエリログ、ALB アクセスログなど）の保持期間は、少なくともデータバックアップの保持期間以上にしておきます。どの復旧ポイントがクリーンかは、ログから侵入日を特定できて初めて判断できるためです。バックアップは 91 日前まで残っているのにログが 30 日分しかない、という状態では、古い復旧ポイントがあっても選べません。</p>
+<h2 is-upgraded>8.3. データバックアップでは「クリーンな世代を残す期間」として効く</h2>
+<p>アプリケーションデータのバックアップでは、潜伏期間中に取得したバックアップにマルウェアや攻撃者の改変が含まれている可能性があります。検知時点で直近のバックアップから戻しても、汚染された状態に戻るだけかもしれません。そのため、潜伏期間より古い「クリーンな世代」が残っている必要があります。</p>
+<p>定期バックアップの場合、必要な保持期間は次の式で求められます。</p>
+<pre><code language="language-text" class="language-text">保持期間 ≧ 想定する潜伏期間 + バックアップの取得間隔 + 1 日
+</code></pre>
+<p>週次（取得間隔 7 日）なら「潜伏期間 + 8 日」です。検知した日が直近のバックアップの何日後になるかは事前に選べないため、取得間隔の分だけ余裕が必要になります。侵入した当日に取得したバックアップは汚染されている可能性があるものとして扱うため、さらに 1 日を足します。</p>
+<p>逆に、週次 13 世代（91 日）の場合、検知した曜日に関係なくクリーンな世代に戻せる潜伏期間は 83 日までです。最も古い世代は 84〜90 日前のもので、「91 日前」の時点は存在しません。</p>
+<p>想定する潜伏期間には、検知後の調査期間も含めます。調査している間も、古い復旧ポイントは毎日期限切れで消えていくためです。インシデント対応手順の最初に「既存の復旧ポイントにリーガルホールドを設定する」ステップを入れておくと、調査期間の分を保持期間に上乗せせずに済みます。</p>
+<p>すべての世代を長期間残すとコストが膨らむため、世代を段階的に間引く構成が一般的です。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>ルール</p>
+</td><td colspan="1" rowspan="1"><p>頻度</p>
+</td><td colspan="1" rowspan="1"><p>保持期間（例）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>継続的バックアップ（PITR）</p>
+</td><td colspan="1" rowspan="1"><p>常時</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>日次</p>
+</td><td colspan="1" rowspan="1"><p>毎日</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>月次</p>
+</td><td colspan="1" rowspan="1"><p>毎月 1 日</p>
+</td><td colspan="1" rowspan="1"><p>12 か月</p>
+</td></tr>
+</table>
+<p>この構成なら、直近 35 日は任意の時点に戻せて、それより前は月単位で 1 年前まで戻れます。EC2 のようにサーバー自体に裏口を仕込まれる可能性があるリソースは、古いバックアップから戻すのではなく、IaC とゴールデン AMI から作り直す前提にしておくと、長期潜伏への備えを保持期間だけに頼らずに済みます。AWS Backup の Malware Protection を併用すると、検出のなかった最新の世代を特定しやすくなります。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="9. ログ種別ごとの設計例" duration="0">
+        <p>ここまでの内容を、対象ログごとの設計例としてまとめます。保持期間は「12 か月保持・直近 3 か月は即時検索可能」を基準にした一例です。実際の値は、適用される法令・業界基準・社内規程に合わせて決めてください。ストレージクラスの移行は、5.5 のとおりオブジェクトサイズの分布を確認してから決めます。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>ログ</p>
+</td><td colspan="1" rowspan="1"><p>分類</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs</p>
+</td><td colspan="1" rowspan="1"><p>S3 保管</p>
+</td><td colspan="1" rowspan="1"><p>Object Lock</p>
+</td><td colspan="1" rowspan="1"><p>CRR</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>CloudTrail（組織の証跡）</p>
+</td><td colspan="1" rowspan="1"><p>A</p>
+</td><td colspan="1" rowspan="1"><p>90 日（アラート用）</p>
+</td><td colspan="1" rowspan="1"><p>1 年以上、小さいファイルは Standard のまま</p>
+</td><td colspan="1" rowspan="1"><p>コンプライアンス</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Config</p>
+</td><td colspan="1" rowspan="1"><p>A</p>
+</td><td colspan="1" rowspan="1"><p>-</p>
+</td><td colspan="1" rowspan="1"><p>1 年以上</p>
+</td><td colspan="1" rowspan="1"><p>不可（配信先として非対応）</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>Vault Lock 付きで検討</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Session Manager</p>
+</td><td colspan="1" rowspan="1"><p>A</p>
+</td><td colspan="1" rowspan="1"><p>90 日</p>
+</td><td colspan="1" rowspan="1"><p>1 年以上</p>
+</td><td colspan="1" rowspan="1"><p>コンプライアンス</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora 監査ログ</p>
+</td><td colspan="1" rowspan="1"><p>A</p>
+</td><td colspan="1" rowspan="1"><p>90 日</p>
+</td><td colspan="1" rowspan="1"><p>Firehose 経由で 1 年以上</p>
+</td><td colspan="1" rowspan="1"><p>コンプライアンス</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>不要（DB 本体は Backup 対象）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>GuardDuty 検出結果</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>-</p>
+</td><td colspan="1" rowspan="1"><p>エクスポートで 1 年以上</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス〜コンプライアンス</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Security Hub CSPM 検出結果</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>-</p>
+</td><td colspan="1" rowspan="1"><p>EventBridge + Firehose で 1 年以上</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス〜コンプライアンス</p>
+</td><td colspan="1" rowspan="1"><p>○</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS WAF</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>必要な場合のみ</p>
+</td><td colspan="1" rowspan="1"><p>1 年</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ALB アクセスログ</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>-</p>
+</td><td colspan="1" rowspan="1"><p>1 年（SSE-S3）</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>CloudFront 標準ログ</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>必要な場合のみ</p>
+</td><td colspan="1" rowspan="1"><p>1 年</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>VPC フローログ</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>必要な場合のみ</p>
+</td><td colspan="1" rowspan="1"><p>1 年</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Route 53 Resolver クエリログ</p>
+</td><td colspan="1" rowspan="1"><p>B</p>
+</td><td colspan="1" rowspan="1"><p>必要な場合のみ</p>
+</td><td colspan="1" rowspan="1"><p>1 年</p>
+</td><td colspan="1" rowspan="1"><p>ガバナンス</p>
+</td><td colspan="1" rowspan="1"><p>任意</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>EC2 の OS ログ</p>
+</td><td colspan="1" rowspan="1"><p>C（認証ログは A 扱いも検討）</p>
+</td><td colspan="1" rowspan="1"><p>30〜90 日</p>
+</td><td colspan="1" rowspan="1"><p>要件があれば</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ECS Fargate アプリログ</p>
+</td><td colspan="1" rowspan="1"><p>C</p>
+</td><td colspan="1" rowspan="1"><p>30〜90 日</p>
+</td><td colspan="1" rowspan="1"><p>要件があれば</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Aurora error / slowquery</p>
+</td><td colspan="1" rowspan="1"><p>C</p>
+</td><td colspan="1" rowspan="1"><p>30〜90 日</p>
+</td><td colspan="1" rowspan="1"><p>要件があれば</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>なし</p>
+</td><td colspan="1" rowspan="1"><p>不要</p>
+</td></tr>
+</table>
+<p>EC2 の OS ログのうち、<code>/var/log/secure</code> などの認証ログは侵害調査で重要な証跡になります。運用ログと同じロググループにまとめず、分類 A と同じ扱いで S3 に保管することも検討してください。</p>
+<p>ログ用バケットの分け方は、保持期間と技術的な制約で決めます。Object Lock のデフォルト保持期間はバケット単位で設定するため、保持期間の異なるログを同じバケットに混ぜると、後から個別に調整する手間が増えます。技術的な制約の代表は、SSE-S3 しか使えない ALB アクセスログです。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>バケット（例）</p>
+</td><td colspan="1" rowspan="1"><p>ログ</p>
+</td><td colspan="1" rowspan="1"><p>暗号化</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>監査証跡</p>
+</td><td colspan="1" rowspan="1"><p>CloudTrail、Session Manager</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Config</p>
+</td><td colspan="1" rowspan="1"><p>AWS Config（Object Lock なし、AWS Backup で保護）</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>DB 監査</p>
+</td><td colspan="1" rowspan="1"><p>Aurora 監査ログ（SQL にデータ値が含まれるため分ける）</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>セキュリティ分析</p>
+</td><td colspan="1" rowspan="1"><p>GuardDuty、Security Hub CSPM、WAF、VPC フローログ、Resolver クエリログ、CloudFront</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ALB</p>
+</td><td colspan="1" rowspan="1"><p>ALB アクセスログ</p>
+</td><td colspan="1" rowspan="1"><p>SSE-S3</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>運用</p>
+</td><td colspan="1" rowspan="1"><p>OS ログ、アプリログ</p>
+</td><td colspan="1" rowspan="1"><p>SSE-KMS</p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="10. 落とし穴" duration="0">
+        <h2 is-upgraded>コンプライアンスモードの設定ミスは取り消せない</h2>
+<p>保持期間を誤って 10 年に設定すると、10 年間は誰も削除できず、その間のストレージ料金を払い続けることになります。AWS Backup の Vault Lock も、猶予期間（最低 3 日）が過ぎると解除できません。本番適用前にガバナンスモードで検証し、ライフサイクルと合わせたコスト試算を済ませておきます。</p>
+<h2 is-upgraded>個人情報を含むログは「消せない」ことが問題になる</h2>
+<p>アクセスログやアプリログには IP アドレスやユーザー ID が含まれます。プライバシーポリシーや契約で保存期間の上限や削除要請への対応が定められている場合、コンプライアンスモードで長期ロックすると、その義務を果たせなくなる可能性があります。保持期間の上限も、下限と同じように確認しておきます。</p>
+<h2 is-upgraded>サービス側の 90 日制限に気づかない</h2>
+<p>GuardDuty や Security Hub CSPM の検出結果は、何もしなければ 90 日で消えます。インシデント発覚後にエクスポートを設定しても、それ以前の検出結果は戻りません。</p>
+<h2 is-upgraded>SCP は管理アカウントには効かない</h2>
+<p>本記事で挙げた SCP による制限（ログ削除、KMS キー削除、レプリケーション設定変更の禁止など）は、AWS Organizations の管理アカウントには適用されません。ワークロード、ログ、KMS キーはメンバーアカウントに置きます。</p>
+<h2 is-upgraded>Vault Lock の対象外がある</h2>
+<p>Vault Lock が保護するのは、バックアップボールト内の復旧ポイントだけです。Aurora の自動バックアップ（PITR）や S3 のバージョニングは対象外です。バックアッププランの削除・変更も防げないため、SCP で <code>backup:DeleteBackupPlan</code> などを制限し、ジョブの失敗を通知するようにします。</p>
+<h2 is-upgraded>S3 の継続的バックアップは止まっても気づけない</h2>
+<p>AWS Backup の S3 継続的バックアップは、EventBridge 経由で S3 の変更イベントを受け取っています。バケットの EventBridge 通知を無効化されると記録が止まりますが、AWS Backup 側では通知もアラートも出ず、ジョブも失敗しません。CloudTrail の <code>PutBucketNotificationConfiguration</code> を EventBridge で検知するか、AWS Config のマネージドルール <code>s3-event-notifications-enabled</code> で監視します。</p>
+<h2 is-upgraded>CloudTrail Lake は新規受付を終了している</h2>
+<p>CloudTrail Lake は 2026 年 5 月 31 日をもって新規顧客の受付を終了しました。これから長期保管と検索を設計する場合、CloudTrail Lake は前提にできません。AWS は代替として CloudWatch を案内しています。従来の証跡（Trails）は影響を受けません。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="11. 方針を決めるためのチェックリスト" duration="0">
+        <p>AWS Security Reference Architecture（AWS SRA）や Well-Architected フレームワークのセキュリティの柱では、ログについて次のような方針が示されています。</p>
+<ul>
+<li>ログアーカイブアカウントのログ保管は、変更できない状態にしなければならない（MUST）</li>
+<li>ログへのアクセスは、管理・自動化・監視された仕組みに限定しなければならない（MUST）</li>
+<li>ログは複製・アーカイブして耐久性を確保すべき（SHOULD）</li>
+<li>セキュリティログのバケットは、カスタマーマネージドキーによる SSE-KMS を使うべき（SHOULD）。S3 の読み取り権限に加えて KMS の復号権限も必要になり、アクセス制御が二重になる</li>
+<li>ログ保護の設定が想定外に変更されたことを、AWS Config や IAM Access Analyzer で検知すべき（SHOULD）</li>
+<li>長期保管はコストとライフサイクルの柔軟性から S3 を使い、ログの種類ごとにライフサイクルルールを設定する</li>
+</ul>
+<p>これらを踏まえ、ログ保管の方針を決める際に確認したい項目を、ここまでの内容とあわせてまとめます。</p>
+<h2 is-upgraded>保持期間</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>確認項目</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>保持期間の下限の根拠（法令・業界基準・契約・社内規程）</p>
+</td><td colspan="1" rowspan="1"><p>根拠がないなら、調査要件（潜伏期間 + 調査期間）から決める</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>保持期間の上限の根拠</p>
+</td><td colspan="1" rowspan="1"><p>個人情報保護法は、利用する必要がなくなった個人データを遅滞なく消去するよう努めることを求めている（努力義務）。コンプライアンスモードの期間が上限を超えないようにする</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>即時検索が必要な期間と、アーカイブでよい期間の区別</p>
+</td><td colspan="1" rowspan="1"><p>Glacier Flexible Retrieval / Deep Archive は取り出しに時間がかかる</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>調査用ログの保持期間がバックアップの保持期間以上か</p>
+</td><td colspan="1" rowspan="1"><p>8.2 を参照</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>サービス側の保持期間（90 日など）を超える分のエクスポートを設定しているか</p>
+</td><td colspan="1" rowspan="1"><p>GuardDuty、Security Hub CSPM、CloudTrail イベント履歴</p>
+</td></tr>
+</table>
+<h2 is-upgraded>保管場所と保護</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>確認項目</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ログアーカイブ用の専用アカウントに集約しているか</p>
+</td><td colspan="1" rowspan="1"><p>ワークロードアカウントの侵害から切り離す</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>組織の証跡（マルチリージョン）を使っているか</p>
+</td><td colspan="1" rowspan="1"><p>複数の国のリージョンをまたぐ場合は、データの越境・所在地の要件を確認する</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Object Lock のモードと、非対応のログ（Config、S3 サーバーアクセスログ）の代替策</p>
+</td><td colspan="1" rowspan="1"><p>5.4 を参照</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>CRR の送信先が別リージョン・独立した KMS キーか</p>
+</td><td colspan="1" rowspan="1"><p>5.3 を参照</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ログを止める・消す・設定を変える操作を SCP で制限しているか</p>
+</td><td colspan="1" rowspan="1"><p><code>StopLogging</code>、<code>DeleteLogGroup</code>、<code>PutReplicationConfiguration</code>、<code>ScheduleKeyDeletion</code> など</p>
+</td></tr>
+</table>
+<h2 is-upgraded>読み取りと活用</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>確認項目</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ログを読めるプリンシパルを限定しているか</p>
+</td><td colspan="1" rowspan="1"><p>ログには個人情報や機密情報が含まれる。AWS SRA は、<code>AWSCloudTrail_FullAccess</code> を付与するプリンシパルを最小限にするよう求めている</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>個人情報のマスキング</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs のデータ保護ポリシーで、取り込み時に機密データを検出・マスクできる。ポリシー設定前に取り込んだログはマスクされない。マスク前の値は <code>logs:Unmask</code> 権限を持つプリンシパルだけが見られる</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>横断的に検索する仕組み</p>
+</td><td colspan="1" rowspan="1"><p>CloudWatch Logs のクロスアカウント・クロスリージョンのログ集約（2025 年 9 月提供開始）、Amazon Security Lake（OCSF 形式・Parquet で保存）、Athena など。CloudWatch の集約機能は、ルール作成後に届いたログだけが対象</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>アーカイブから実際に読めるかの訓練</p>
+</td><td colspan="1" rowspan="1"><p>Glacier からの取り出し時間、KMS の権限不足、Athena のクエリを本番前に確認する</p>
+</td></tr>
+</table>
+<h2 is-upgraded>運用監視</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>確認項目</p>
+</td><td colspan="1" rowspan="1"><p>補足</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>ログの配信が止まったことを検知できるか</p>
+</td><td colspan="1" rowspan="1"><p>配信失敗、Firehose の配信エラー、レプリケーション失敗、CloudTrail の <code>StopLogging</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>保持期間未設定のロググループを防いでいるか</p>
+</td><td colspan="1" rowspan="1"><p>IaC で保持期間を必ず指定する（4.1 を参照）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>コストの定期的な見直し</p>
+</td><td colspan="1" rowspan="1"><p>S3 Storage Lens でオブジェクト数・サイズの推移を確認する（5.5 を参照）</p>
+</td></tr>
+</table>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="📖 まとめ" duration="0">
+        <p>ログの保管設計では、まず「アーカイブ」「バックアップ」「イミュータブル保管」を区別し、ログの性質ごとに必要なものを選びます。</p>
+<ul>
+<li>追記のみのログに必要なのは「戻す」ことではなく「消えない・改ざんされない・必要な期間読める」こと。監査・証跡系のログは S3 Object Lock + バージョニング + 別アカウントへの CRR で要件を満たせ、AWS Backup は原則不要</li>
+<li>CloudTrail などの小さいログファイルは、ストレージクラスを移行すると最小課金サイズ・オーバーヘッド・移行リクエスト料金でかえって高くなりやすい。128 KB 未満は Standard のまま保持期間で削除し、移行はサイズの分布を確認してから決める</li>
+<li>CloudWatch Logs は既定で無期限保存、WORM 機能なし、AWS Backup の対象外。「直近の検索・アラート用」として保持期間を区切り、長期保管と改ざん防止は S3 側に任せる</li>
+<li>AWS Config と S3 サーバーアクセスログは Object Lock 有効バケットに出力できない。これらは AWS Backup + Vault Lock などの代替策で保護する</li>
+<li>逆に、アプリが更新する S3 の業務データは、時点を指定して戻せて元の KMS キーにも依存しない AWS Backup + Vault Lock が向いている</li>
+<li>マルウェアの潜伏期間は、ログでは「さかのぼって調査できる期間」、データバックアップでは「クリーンな世代を残す期間」として効く。中央値（11〜14 日）ではなく、検知が遅れるケースを前提に決める。調査用ログの保持期間はバックアップの保持期間以上にする</li>
+<li>定期バックアップの保持期間は「潜伏期間 + 取得間隔 + 1 日」以上。検知後はリーガルホールドで復旧ポイントの失効を止める</li>
+<li>同一アカウント内の別リージョンコピーは DR であってランサムウェア対策ではない。隔離（別アカウント）と鍵の独立性まで設計する</li>
+<li>GuardDuty・Security Hub CSPM・CloudTrail イベント履歴のサービス側保持は 90 日まで。長期間必要なら最初からエクスポートを設計に入れる</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="参考資料" duration="0">
+        <ul>
+<li>AWS Prescriptive Guidance &gt; <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/log-archive.html" target="_blank">Security OU – Log Archive account（AWS Security Reference Architecture）</a></li>
+<li>AWS Well-Architected &gt; <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_detect_investigate_events_app_service_logging.html" target="_blank">SEC04-BP01 Configure service and application logging</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/controltower/latest/userguide/configure-log-retention.html" target="_blank">Optionally configure log retention（AWS Control Tower）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.aws_config/CfnDeliveryChannel.html" target="_blank">AWS::Config::DeliveryChannel（CDK リファレンス）</a></li>
+<li><a href="https://blog.serverworks.co.jp/ConfigS3ObjectLock" target="_blank">AWS Configのログ配信用S3バケットでオブジェクトロックを有効化した際にはまった点について（サーバーワークスエンジニアブログ）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatchLogs_Centralization.html" target="_blank">Cross-account cross-Region log centralization（CloudWatch Logs）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/cloudwatch-logs-data-protection-policies.html" target="_blank">Understanding data protection policies（CloudWatch Logs）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html" target="_blank">Locking objects with Object Lock</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-managing.html" target="_blank">Object Lock considerations</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html" target="_blank">Transitioning objects using Amazon S3 Lifecycle</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html" target="_blank">Understanding and managing Amazon S3 storage classes</a></li>
+<li><a href="https://aws.amazon.com/s3/pricing/" target="_blank">Amazon S3 pricing</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-requirements.html" target="_blank">Requirements and considerations for replication</a></li>
+<li><a href="https://aws.amazon.com/about-aws/whats-new/2023/11/amazon-s3-enabling-object-lock-buckets" target="_blank">Amazon S3 now supports enabling S3 Object Lock on existing buckets</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/s3-backups.html" target="_blank">Amazon S3 backups（AWS Backup）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html" target="_blank">AWS Backup Vault Lock</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html" target="_blank">Logically air-gapped vault</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/encryption.html" target="_blank">Encryption for backups in AWS Backup</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/legalhold.html" target="_blank">Legal holds and AWS Backup</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/malware-protection.html" target="_blank">Malware protection in AWS Backup</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/backup-feature-availability.html" target="_blank">AWS Backup feature availability</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutRetentionPolicy.html" target="_blank">PutRetentionPolicy（CloudWatch Logs）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html" target="_blank">Log classes（CloudWatch Logs）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/S3Export.html" target="_blank">Exporting log data to Amazon S3</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html" target="_blank">Validating CloudTrail log file integrity</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake-service-availability-change.html" target="_blank">CloudTrail Lake availability change</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/enable-access-logging.html" target="_blank">Enable access logs for your Application Load Balancer</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_LogAccess.Procedural.UploadtoCloudWatch.html" target="_blank">Publishing database logs to Amazon CloudWatch Logs</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html" target="_blank">Configure standard logging (v2)（CloudFront）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_exportfindings.html" target="_blank">Exporting generated GuardDuty findings to Amazon S3 buckets</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-findings.html" target="_blank">Creating and updating findings in Security Hub CSPM</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/config/latest/APIReference/API_PutRetentionConfiguration.html" target="_blank">PutRetentionConfiguration（AWS Config）</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/config/latest/developerguide/cw-loggroup-retention-period-check.html" target="_blank">cw-loggroup-retention-period-check（AWS Config）</a></li>
+<li><a href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025" target="_blank">M-Trends 2025（Google Cloud Blog）</a></li>
+<li><a href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026/" target="_blank">M-Trends 2026（Google Cloud Blog）</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>
