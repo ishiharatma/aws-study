@@ -3,5 +3,5 @@ title: "AWS CDK で AWS FIS の実験をコード化し、8 つの構成で障�
 emoji: "🧪"
 type: "tech"
 topics: ["aws", "cdk", "fis", "chaosengineering", "typescript"]
-published: false
+published: true
 ---
