@@ -48,15 +48,17 @@ AWS ドキュメントなどを参照し作成しておりますが、記載の�
 - AWS Elastic Beanstalk
 - Amazon Lightsail
 - AWS Batch
+- <a href="./ec2-overview/index.html#0" target="_blank">【初心者向け】Amazon EC2 入門！完全ガイド</a>
 
 ### データベース
 
 - <a href="./rds-aurora-overview/index.html#0" target="_blank">RDS と Aurora の比較</a>
 - <a href="./rds-overview/index.html#0" target="_blank">【初心者向け】Amazon RDS 入門！完全ガイド</a>
 - <a href="./aurora-overview/index.html#0" target="_blank">【初心者向け】Amazon Aurora 入門！完全ガイド</a>
+- <a href="./aurora-backup-cost/index.html#0" target="_blank">Amazon Aurora のバックアップ課金を理解して保持期間を決める</a>
 - <a href="./elasticache-overview/index.html#0" target="_blank">【初心者向け】Amazon ElastiCache 入門！完全ガイド</a>
 - <a href="./dynamodb-overview/index.html#0" target="_blank">【初心者向け】Amazon DynamoDB 入門！完全ガイド</a>
-- Amazon Redshift
+- <a href="./redshift-overview/index.html#0" target="_blank">【初心者向け】Amazon Redshift 入門！完全ガイド</a>
 
 ### ネットワーキング
 
@@ -68,13 +70,15 @@ AWS ドキュメントなどを参照し作成しておりますが、記載の�
 - AWS VPN
 - AWS Global Accelerator
 - AWS PrivateLink
+- <a href="./vpc-overview/index.html#0" target="_blank">【初心者向け】Amazon VPC 入門！完全ガイド</a>
+- <a href="./vpc-lattice-overview/index.html#0" target="_blank">【初心者向け】Amazon VPC Lattice 入門！完全ガイド</a>
 
 ### ストレージ
 
 - <a href="./s3-overview/index.html#0" target="_blank">【初心者向け】Amazon S3 入門！完全ガイド</a>
 - <a href="./ebs-overview/index.html#0" target="_blank">【初心者向け】Amazon EBS 入門！完全ガイド</a>
-- Amazon EFS
-- Amazon FSx
+- <a href="./efs-overview/index.html#0" target="_blank">【初心者向け】Amazon EFS 入門！完全ガイド</a>
+- <a href="./fsx-overview/index.html#0" target="_blank">【初心者向け】Amazon FSx 入門！完全ガイド</a>
 - AWS Storage Gateway
 - <a href="./backup-overview/index.html#0" target="_blank">AWS Backup 概要（基本と DR 戦略、PITR）</a>
 - <a href="./backup-advanced/index.html#0" target="_blank">AWS Backup 応用（Organizations 連携と論理エアギャップボールト）</a>
@@ -110,14 +114,14 @@ AWS ドキュメントなどを参照し作成しておりますが、記載の�
 - <a href="./ssm-changes-overview/index.html#0" target="_blank">【初心者向け】AWS Systems Manager ⑤ 変更管理機能編</a>
 - <a href="./cfn-overview/index.html#0" target="_blank">【初心者向け】AWS CloudFormation 入門！完全ガイド</a>
 - <a href="./cost-explorer-overview/index.html#0" target="_blank">【初心者向け】AWS Cost Explorer 入門！完全ガイド</a>
-- AWS Organizations
+- <a href="./organizations-overview/index.html#0" target="_blank">【初心者向け】AWS Organizations 入門！完全ガイド</a>
 - AWS Trusted Advisor
 - AWS Config
 - <a href="./team-overview/index.html#0" target="_blank">TEAM for AWS IAM Identity Center 導入ガイド ── 一時的な権限昇格管理の実践</a>
 
 ### アプリケーション統合
 
-- Amazon EventBridge
+- <a href="./eventbridge-overview/index.html#0" target="_blank">【初心者向け】Amazon EventBridge 入門！完全ガイド</a>
 - <a href="./sns-overview/index.html#0" target="_blank">【初心者向け】Amazon SNS 入門！完全ガイド</a>
 - <a href="./sqs-overview/index.html#0" target="_blank">【初心者向け】Amazon SQS 入門！完全ガイド</a>
 - <a href="./stepfunctions-overview/index.html#0" target="_blank">【初心者向け】AWS Step Functions 入門！完全ガイド</a>
@@ -149,8 +153,10 @@ AWS ドキュメントなどを参照し作成しておりますが、記載の�
 ### その他
 
 - <a href="./q-overview/index.html#0" target="_blank">【初心者向け】Amazon Q Developer入門！完全ガイド</a>
+- <a href="./aws-buildercards/index.html#0" target="_blank">【AWS学習】AWS BuilderCards 2nd Edition 完全ガイド</a>
+- <a href="./sagemaker-overview/index.html#0" target="_blank">【初心者向け】Amazon SageMaker 入門！完全ガイド</a>
 
 ## AWS 認定資格勉強資料
 
-- <a href="./aws-certification/index.html#0" target="_blank">【初心者向け】AWS 認定 完全ガイド</a>
+- <a href="./aws-certified/index.html#0" target="_blank">【初心者向け】AWS 認定 完全ガイド</a>
 - <a href="./aws-certified-dva-keyword/index.html#0" target="_blank">AWS Certified Developer - Associate 認定</a>

@@ -3,13 +3,13 @@
   "format": "html",
   "prefix": "https://storage.googleapis.com",
   "mainga": "G-01ZZ95D1K9",
-  "updated": "2026-02-04T13:33:39+09:00",
+  "updated": "2026-12-14T17:55:09+09:00",
   "id": "aws-certified",
   "duration": 0,
   "title": "AWS 認定",
   "authors": "ishr",
   "summary": "Summary",
-  "source": "C:\\git\\GitHub\\private\\aws-study\\claat_header\\..\\claat_aws-certification.md",
+  "source": "claat_aws-certification.md",
   "theme": "",
   "status": [
     "published"

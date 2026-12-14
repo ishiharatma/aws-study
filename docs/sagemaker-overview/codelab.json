@@ -1,0 +1,24 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "G-01ZZ95D1K9",
+  "updated": "2026-12-14T17:55:09+09:00",
+  "id": "sagemaker-overview",
+  "duration": 0,
+  "title": "Amazon SageMaker",
+  "authors": "ishr",
+  "summary": "Summary",
+  "source": "claat_sagemaker-overview.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "aws"
+  ],
+  "tags": [
+    "amazonsagemaker"
+  ],
+  "url": "sagemaker-overview"
+}

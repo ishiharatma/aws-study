@@ -13,7 +13,7 @@ permalink: /management-and-governance/
 - <a href="../ssm-changes-overview/index.html#0" target="_blank">【初心者向け】AWS Systems Manager ⑤ 変更管理機能編</a>
 - <a href="../cfn-overview/index.html#0" target="_blank">【初心者向け】AWS CloudFormation 入門！完全ガイド</a>
 - <a href="../cost-explorer-overview/index.html#0" target="_blank">【初心者向け】AWS Cost Explorer 入門！完全ガイド</a>
-- AWS Organizations
+- <a href="../organizations-overview/index.html#0" target="_blank">【初心者向け】AWS Organizations 入門！完全ガイド</a>
 - AWS Trusted Advisor
 - AWS Config
 - <a href="../team-overview/index.html#0" target="_blank">TEAM for AWS IAM Identity Center 導入ガイド ── 一時的な権限昇格管理の実践</a>

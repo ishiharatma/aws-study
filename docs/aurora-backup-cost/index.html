@@ -1,0 +1,379 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Amazon Aurora のバックアップ課金を理解して保持期間を決める</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="aurora-backup-cost"
+                  title="Amazon Aurora のバックアップ課金を理解して保持期間を決める"
+                  environment="web"
+                  feedback-link="">
+    
+      <google-codelab-step label="☘️ はじめに" duration="0">
+        <p>本ページは、AWS に関する個人の勉強および勉強会で使用することを目的に、AWS ドキュメントなどを参照し作成しておりますが、記載の誤り等が含まれる場合がございます。</p>
+<p>最新の情報については、AWS 公式ドキュメントをご参照ください。</p>
+<p>Aurora のバックアップ設計では、自動バックアップ（PITR）の保持期間と、AWS Backup で取得するスナップショットの世代数を別々に決めがちです。実際には、この 2 つは課金の上でつながっています。自動バックアップの保持期間を延ばすと、スナップショットの課金が減ることがあります。本記事では、公式ドキュメントで確認した課金の仕組みと、それをもとにした試算で、保持期間を決めるための考え方を整理します。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="👀 Contents" duration="0">
+        <ul>
+<li><a href="#1-aurora-%E3%81%AE%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%AF-2-%E7%A8%AE%E9%A1%9E" target="_blank">1. Aurora のバックアップは 2 種類</a></li>
+<li><a href="#2-%E8%AA%B2%E9%87%91%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF" target="_blank">2. 課金の仕組み</a><ul>
+<li><a href="#21-%E8%87%AA%E5%8B%95%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97" target="_blank">2.1. 自動バックアップ</a></li>
+<li><a href="#22-%E3%82%B9%E3%83%8A%E3%83%83%E3%83%97%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88" target="_blank">2.2. スナップショット</a></li>
+<li><a href="#23-%E3%82%B9%E3%83%8A%E3%83%83%E3%83%97%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88%E3%81%AE%E3%82%B3%E3%83%94%E3%83%BC" target="_blank">2.3. スナップショットのコピー</a></li>
+<li><a href="#24-%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%BF%E3%83%BC%E3%82%92%E5%89%8A%E9%99%A4%E3%81%97%E3%81%9F%E3%81%A8%E3%81%8D%E3%81%AE%E6%B3%A8%E6%84%8F" target="_blank">2.4. クラスターを削除したときの注意</a></li>
+</ul>
+</li>
+<li><a href="#3-%E8%A9%A6%E7%AE%97" target="_blank">3. 試算</a><ul>
+<li><a href="#31-%E5%89%8D%E6%8F%90" target="_blank">3.1. 前提</a></li>
+<li><a href="#32-%E8%87%AA%E5%8B%95%E3%83%90%E3%83%83%E3%82%AF%E3%82%A2%E3%83%83%E3%83%97%E3%81%AE%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%81%94%E3%81%A8%E3%81%AE%E8%AA%B2%E9%87%91%E5%AE%B9%E9%87%8F" target="_blank">3.2. 自動バックアップの保持期間ごとの課金容量</a></li>
+<li><a href="#33-%E5%A4%89%E6%9B%B4%E9%87%8F%E3%81%8C%E5%A4%9A%E3%81%84%E5%A0%B4%E5%90%88" target="_blank">3.3. 変更量が多い場合</a></li>
+<li><a href="#34-%E5%88%A5%E3%83%AA%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3%E3%81%B8%E3%81%AE%E3%82%B3%E3%83%94%E3%83%BC" target="_blank">3.4. 別リージョンへのコピー</a></li>
+</ul>
+</li>
+<li><a href="#4-aws-backup-%E3%81%A7%E7%AE%A1%E7%90%86%E3%81%99%E3%82%8B%E3%81%A8%E3%81%8D%E3%81%AE%E6%B3%A8%E6%84%8F" target="_blank">4. AWS Backup で管理するときの注意</a></li>
+<li><a href="#5-%E5%AE%9F%E9%9A%9B%E3%81%AE%E5%80%A4%E3%82%92%E6%B8%AC%E3%82%8B" target="_blank">5. 実際の値を測る</a></li>
+<li><a href="#6-%E4%BF%9D%E6%8C%81%E6%9C%9F%E9%96%93%E3%82%92%E6%B1%BA%E3%82%81%E3%82%8B%E6%89%8B%E9%A0%86" target="_blank">6. 保持期間を決める手順</a></li>
+<li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
+<li><a href="#%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99" target="_blank">参考資料</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="1. Aurora のバックアップは 2 種類" duration="0">
+        <p>Aurora のバックアップには、自動バックアップとスナップショットの 2 種類があります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>種類</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td><td colspan="1" rowspan="1"><p>保持期間</p>
+</td><td colspan="1" rowspan="1"><p>復元できる時点</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>自動バックアップ（継続的バックアップ）</p>
+</td><td colspan="1" rowspan="1"><p>保持期間内のすべての変更を増分で記録する</p>
+</td><td colspan="1" rowspan="1"><p>1〜35 日（無効にはできない）</p>
+</td><td colspan="1" rowspan="1"><p>保持期間内の任意の時点（PITR）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>スナップショット</p>
+</td><td colspan="1" rowspan="1"><p>取得時点のクラスターボリューム全体を保存する</p>
+</td><td colspan="1" rowspan="1"><p>削除するまで（AWS Backup ならライフサイクルで設定）</p>
+</td><td colspan="1" rowspan="1"><p>取得した時点のみ</p>
+</td></tr>
+</table>
+<p>AWS Backup で取得した Aurora のスナップショットは、Aurora 側では「手動スナップショット」として扱われます。課金の考え方は、コンソールから手動で取得したスナップショットと同じです。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="2. 課金の仕組み" duration="0">
+        <h2 is-upgraded>2.1. 自動バックアップ</h2>
+<p>自動バックアップの課金対象は、保持期間内の任意の時点に復元するために必要なストレージ量です。これは、保持期間が始まる直前のクラスターボリュームのサイズと、保持期間中に発生した変更記録の合計になります。</p>
+<p>ここから、最新のクラスターボリュームサイズ（CloudWatch メトリクス <code>VolumeBytesUsed</code>）と同じ量が無料枠として差し引かれます。</p>
+<pre><code language="language-text" class="language-text">自動バックアップの課金容量 = 保持期間開始前のボリュームサイズ + 保持期間中の変更記録 − 最新のボリュームサイズ（無料枠）
+</code></pre>
+<p>ボリュームサイズがほぼ一定であれば、課金されるのは「保持期間中の変更記録」の部分だけと考えて差し支えありません。このほかに、次の 2 点が公式ドキュメントに明記されています。</p>
+<ul>
+<li>保持期間が 1 日の自動バックアップは課金されない</li>
+<li>課金容量は「ボリュームサイズ × 保持日数」を超えない</li>
+</ul>
+<p>ここでいう変更記録のサイズは、書き込み回数ではなく、変更されたデータの量と範囲で決まります。同じ IOPS のデータベースでも、1 回の更新で書き換えるデータ量が違えば、バックアップの課金容量は大きく変わります。</p>
+<h2 is-upgraded>2.2. スナップショット</h2>
+<p>スナップショットについては、次の 3 点を押さえておけば課金を見積もれます。</p>
+<ol type="1">
+<li>DB クラスタースナップショットは常に全量です。取得時点のボリュームサイズ分の容量になり、増分にはなりません。</li>
+<li>自動バックアップの保持期間内にある手動スナップショットは無料で、数の上限もありません。</li>
+<li>保持期間を過ぎた手動スナップショットは、全量が GB-月で課金されます。</li>
+</ol>
+<pre><code language="language-text" class="language-text">スナップショットの課金容量 = 自動バックアップの保持期間より古い手動スナップショットの数 × 各スナップショットのサイズ
+</code></pre>
+<p>たとえば自動バックアップの保持期間が 7 日なら、取得から 7 日を過ぎたスナップショットから課金が始まります。保持期間を 35 日に延ばせば、35 日以内のスナップショットはすべて無料になります。</p>
+<p>Aurora が自動で作成するシステムスナップショット（自動スナップショット）は、コピーしない限り無料です。</p>
+<h2 is-upgraded>2.3. スナップショットのコピー</h2>
+<p>スナップショットのコピーは、自動バックアップの無料枠の対象外です。同じリージョン内でも別リージョンでも、コピーは常に全量で課金されます。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>項目</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>保存形式</p>
+</td><td colspan="1" rowspan="1"><p>常に全量のコピー。Aurora のスナップショットは増分に対応していない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>課金</p>
+</td><td colspan="1" rowspan="1"><p>自動バックアップの無料枠の対象外。保持期間に関係なく全量が課金される</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>リージョン間のデータ転送料金</p>
+</td><td colspan="1" rowspan="1"><p>前回のコピー以降に追加・変更されたデータ分（増分）のみ</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>同時実行数</p>
+</td><td colspan="1" rowspan="1"><p>1 つの宛先リージョンに対して、アカウントあたり同時に 5 件まで</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>暗号化</p>
+</td><td colspan="1" rowspan="1"><p>別リージョンへコピーする場合は、宛先リージョンで有効な KMS キーを指定する</p>
+</td></tr>
+</table>
+<p>保存されるのは全量なのに、転送料金は増分だけで済みます。そのため、別リージョンへのコピーでは、転送料金よりも宛先リージョンの保管料が支配的になります。</p>
+<h2 is-upgraded>2.4. クラスターを削除したときの注意</h2>
+<p>手動スナップショットは、削除するまで残り続けます。クラスターを削除すると、それまで「自動バックアップの保持期間内」として無料だった手動スナップショットも、すべて全量で課金されるようになります。</p>
+<p>検証環境のクラスターを削除したのに、AWS Backup で取得したスナップショットの課金が急に増える、という事態はこれが原因です。AWS Backup のライフサイクルで削除されるまでの期間、課金が続きます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="3. 試算" duration="0">
+        <h2 is-upgraded>3.1. 前提</h2>
+<p>次の条件で、定常状態（すべての世代がそろった状態）の課金容量を試算します。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>項目</p>
+</td><td colspan="1" rowspan="1"><p>値</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>クラスターボリュームサイズ</p>
+</td><td colspan="1" rowspan="1"><p>300 GB（一定）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>1 日あたりの変更記録</p>
+</td><td colspan="1" rowspan="1"><p>ボリュームの 1 %（3 GB/日）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Backup 日次</p>
+</td><td colspan="1" rowspan="1"><p>14 世代（14 日保持）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>AWS Backup 週次</p>
+</td><td colspan="1" rowspan="1"><p>13 世代（91 日保持）</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>単価</p>
+</td><td colspan="1" rowspan="1"><p>東京リージョンのバックアップストレージ $0.023/GB-月（AWS Price List API、2026 年 10 月時点）</p>
+</td></tr>
+</table>
+<p>計算は次の式で行います。</p>
+<pre><code language="language-text" class="language-text">自動バックアップの課金容量 = 1 日あたりの変更記録 × 保持日数
+課金されるスナップショット = 取得からの経過日数が保持日数以上の世代
+スナップショットの課金容量 = 課金される世代数 × 300 GB
+</code></pre>
+<h2 is-upgraded>3.2. 自動バックアップの保持期間ごとの課金容量</h2>
+<table>
+<tr><td colspan="1" rowspan="1"><p>自動バックアップの保持期間</p>
+</td><td colspan="1" rowspan="1"><p>自動バックアップ</p>
+</td><td colspan="1" rowspan="1"><p>日次（課金世代）</p>
+</td><td colspan="1" rowspan="1"><p>週次（課金世代）</p>
+</td><td colspan="1" rowspan="1"><p>合計</p>
+</td><td colspan="1" rowspan="1"><p>月額</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>7 日</p>
+</td><td colspan="1" rowspan="1"><p>21 GB</p>
+</td><td colspan="1" rowspan="1"><p>2,100 GB（7）</p>
+</td><td colspan="1" rowspan="1"><p>3,600 GB（12）</p>
+</td><td colspan="1" rowspan="1"><p>5,721 GB</p>
+</td><td colspan="1" rowspan="1"><p>$131.58</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>14 日</p>
+</td><td colspan="1" rowspan="1"><p>42 GB</p>
+</td><td colspan="1" rowspan="1"><p>0 GB（0）</p>
+</td><td colspan="1" rowspan="1"><p>3,300 GB（11）</p>
+</td><td colspan="1" rowspan="1"><p>3,342 GB</p>
+</td><td colspan="1" rowspan="1"><p>$76.87</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>35 日</p>
+</td><td colspan="1" rowspan="1"><p>105 GB</p>
+</td><td colspan="1" rowspan="1"><p>0 GB（0）</p>
+</td><td colspan="1" rowspan="1"><p>2,400 GB（8）</p>
+</td><td colspan="1" rowspan="1"><p>2,505 GB</p>
+</td><td colspan="1" rowspan="1"><p>$57.62</p>
+</td></tr>
+</table>
+<p>保持期間を 7 日から 35 日に延ばすと、自動バックアップの課金は 84 GB 増えます。一方で、日次スナップショット 7 世代と週次スナップショット 4 世代が無料の範囲に入り、合計の課金容量は半分以下になります。</p>
+<p>スナップショットが全量で課金される Aurora では、自動バックアップの保持期間を短くするほど安くなる、とは限りません。</p>
+<h2 is-upgraded>3.3. 変更量が多い場合</h2>
+<p>変更記録が多いと、保持期間を延ばしたときの自動バックアップの増加分が大きくなります。1 日あたりの変更量を変えて試算した結果は次のとおりです（単位 GB）。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>1 日の変更量</p>
+</td><td colspan="1" rowspan="1"><p>保持 7 日</p>
+</td><td colspan="1" rowspan="1"><p>保持 14 日</p>
+</td><td colspan="1" rowspan="1"><p>保持 35 日</p>
+</td><td colspan="1" rowspan="1"><p>最も安い保持期間</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>1 %</p>
+</td><td colspan="1" rowspan="1"><p>5,721</p>
+</td><td colspan="1" rowspan="1"><p>3,342</p>
+</td><td colspan="1" rowspan="1"><p>2,505</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>5 %</p>
+</td><td colspan="1" rowspan="1"><p>5,805</p>
+</td><td colspan="1" rowspan="1"><p>3,510</p>
+</td><td colspan="1" rowspan="1"><p>2,925</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>10 %</p>
+</td><td colspan="1" rowspan="1"><p>5,910</p>
+</td><td colspan="1" rowspan="1"><p>3,720</p>
+</td><td colspan="1" rowspan="1"><p>3,450</p>
+</td><td colspan="1" rowspan="1"><p>35 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>14 %</p>
+</td><td colspan="1" rowspan="1"><p>5,994</p>
+</td><td colspan="1" rowspan="1"><p>3,888</p>
+</td><td colspan="1" rowspan="1"><p>3,870</p>
+</td><td colspan="1" rowspan="1"><p>ほぼ同じ</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>15 %</p>
+</td><td colspan="1" rowspan="1"><p>6,015</p>
+</td><td colspan="1" rowspan="1"><p>3,930</p>
+</td><td colspan="1" rowspan="1"><p>3,975</p>
+</td><td colspan="1" rowspan="1"><p>14 日</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>20 %</p>
+</td><td colspan="1" rowspan="1"><p>6,120</p>
+</td><td colspan="1" rowspan="1"><p>4,140</p>
+</td><td colspan="1" rowspan="1"><p>4,500</p>
+</td><td colspan="1" rowspan="1"><p>14 日</p>
+</td></tr>
+</table>
+<p>14 日と 35 日の損益分岐点は、次の式で求められます。</p>
+<pre><code language="language-text" class="language-text">14 日 → 35 日で増える自動バックアップ = 1 日の変更記録 × 21 日
+14 日 → 35 日で無料になる週次スナップショット = 3 世代 × ボリュームサイズ
+
+損益分岐点: 1 日の変更記録 = 3 × ボリュームサイズ ÷ 21 ≒ ボリュームサイズの 14 %
+</code></pre>
+<p>1 日の変更記録がボリュームサイズの約 14 % を超えるまでは、35 日の方が安くなります。この割合は、スナップショットの取得スケジュール（何日目に何世代あるか）によって変わります。自分の構成で同じ計算をしてみてください。</p>
+<p>保持期間を短くする理由は、コスト以外にもあります。自動バックアップには削除したデータも保持期間中は残ります。個人情報の削除依頼に一定期間内で対応する必要がある場合は、その期間が保持期間の上限になります。</p>
+<h2 is-upgraded>3.4. 別リージョンへのコピー</h2>
+<p>コピーは無料枠の対象外のため、宛先リージョンでは世代数 × ボリュームサイズがそのまま課金容量になります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>コピーする対象</p>
+</td><td colspan="1" rowspan="1"><p>宛先リージョンの課金容量</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>週次のみ（13 世代）</p>
+</td><td colspan="1" rowspan="1"><p>3,900 GB</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>日次 + 週次（27 世代）</p>
+</td><td colspan="1" rowspan="1"><p>8,100 GB</p>
+</td></tr>
+</table>
+<p>日次もコピーすると、宛先リージョンの容量は 2 倍以上になります。週次だけをコピーする場合、本番リージョン全体が使えなくなったときの RPO は最大 7 日です。業務がこれを許容できるかを確認したうえで、コピー対象を決めます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="4. AWS Backup で管理するときの注意" duration="0">
+        <p>AWS Backup で Aurora をバックアップする場合、課金以外にも押さえておきたい点があります。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>項目</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>継続的バックアップの管理</p>
+</td><td colspan="1" rowspan="1"><p>AWS Backup のバックアッププランで Aurora の継続的バックアップを有効にすると、自動バックアップの保持期間は AWS Backup 側で管理され、クラスター側では変更できなくなる。オーケストレーションの料金はかからず、Aurora のバックアップストレージ料金のみ</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>コールドストレージ</p>
+</td><td colspan="1" rowspan="1"><p>Aurora のバックアップは、AWS Backup のコールドストレージ移行の対象外</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>暗号化キー</p>
+</td><td colspan="1" rowspan="1"><p>Aurora のスナップショットは元クラスターと同じ KMS キーで暗号化される。元のキーが削除されると復元できない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>別リージョン・別アカウントへのコピー</p>
+</td><td colspan="1" rowspan="1"><p>コピー先のボールトのキーで暗号化し直される。コピー先のキーは、カスタマーマネージドキーか RDS のマネージドキーが必要。AWS マネージドキーで暗号化されたリソースは、別アカウントへコピーできない</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>Vault Lock の対象</p>
+</td><td colspan="1" rowspan="1"><p>Vault Lock が保護するのはボールト内のスナップショットのみ。Aurora の自動バックアップ（PITR）は対象外</p>
+</td></tr>
+</table>
+<p>ランサムウェアや権限の乗っ取りへの備えとしては、PITR は通常障害の復旧用と割り切ります。改ざんされない復旧手段は、Vault Lock を設定したボールトのスナップショットで確保します。そのうえで、元の KMS キーの削除・無効化を SCP で制限するか、別アカウント・別リージョンへのコピーを持っておきます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="5. 実際の値を測る" duration="0">
+        <p>試算の精度は、1 日あたりの変更記録の量で決まります。これは書き込みのパターン次第なので、運用を始めてから CloudWatch メトリクスで実測するのが確実です。</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>メトリクス</p>
+</td><td colspan="1" rowspan="1"><p>内容</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>VolumeBytesUsed</code></p>
+</td><td colspan="1" rowspan="1"><p>クラスターボリュームのサイズ。自動バックアップの無料枠になる</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>BackupRetentionPeriodStorageUsed</code></p>
+</td><td colspan="1" rowspan="1"><p>自動バックアップが使っている容量。無料枠は差し引かれていない。1 日 1 データポイント</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>SnapshotStorageUsed</code></p>
+</td><td colspan="1" rowspan="1"><p>自動バックアップの保持期間を過ぎた手動スナップショットの容量。スナップショットごとに 1 日 1 データポイント</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>TotalBackupStorageBilled</code></p>
+</td><td colspan="1" rowspan="1"><p>課金対象の合計。1 日の合計値を見る</p>
+</td></tr>
+</table>
+<p><code>BackupRetentionPeriodStorageUsed</code> は「保持期間開始前のボリュームサイズ + 保持期間中の変更記録」です。ボリュームサイズが大きく変わらない間は、次の式で 1 日あたりの変更記録のおおよその量を見積もれます。</p>
+<pre><code language="language-text" class="language-text">1 日あたりの変更記録 ≒（BackupRetentionPeriodStorageUsed − VolumeBytesUsed）÷ 保持日数
+</code></pre>
+<p>保持期間を変更すると、それまで無料だったスナップショットが課金対象になったり、その逆が起きたりします。変更前に、変更後の保持期間で課金される世代数を数えておきます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="6. 保持期間を決める手順" duration="0">
+        <p>ここまでの内容から、自動バックアップの保持期間とスナップショットの世代数は、次の順で決めると手戻りが少なくなります。</p>
+<ol type="1">
+<li>削除要件（個人情報の削除依頼への対応期限など）を確認し、自動バックアップの保持期間の上限を決める</li>
+<li>スナップショットの世代数と保持期間を、RPO と想定する潜伏期間から決める</li>
+<li>1 と 2 をもとに、自動バックアップの保持期間ごとの課金容量を試算する。削除要件がなく、変更量が多くなければ 35 日が有利になりやすい</li>
+<li>別リージョンにコピーする世代を、RPO とコストから決める</li>
+<li>運用開始後に <code>BackupRetentionPeriodStorageUsed</code> を数週間観察し、変更量の実測値で保持期間を見直す</li>
+</ol>
+<p>複数のクラスターがある場合、無料枠はクラスターごとに計算されます。クラスターごとに自動バックアップの保持期間とスナップショットのスケジュールがずれていると、無料になるはずのスナップショットが課金されることがあります。IaC で設定を共通化しておきます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="📖 まとめ" duration="0">
+        <ul>
+<li>自動バックアップは「保持期間中の変更記録」が課金の中心で、無料枠はボリュームサイズ分。保持 1 日なら無料</li>
+<li>スナップショットは常に全量。AWS Backup で取得したものも手動スナップショット扱いで、自動バックアップの保持期間内なら無料、過ぎると全量で課金される</li>
+<li>コピーは無料枠の対象外で常に全量課金。リージョン間の転送料金は増分のみ</li>
+<li>自動バックアップの保持期間を延ばすと、無料になるスナップショットが増える。変更量が多くなければ、35 日にした方が合計は安くなりやすい</li>
+<li>クラスターを削除すると、それまで無料だった手動スナップショットが全量で課金され始める</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="参考資料" duration="0">
+        <ul>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-storage-backup.html" target="_blank">Understanding Amazon Aurora backup storage usage</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-copy-snapshot.html" target="_blank">DB cluster snapshot copying</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Backups.html" target="_blank">Overview of backing up and restoring an Aurora DB cluster</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/encryption.html" target="_blank">Encryption for backups in AWS Backup</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/backup-feature-availability.html" target="_blank">AWS Backup feature availability</a></li>
+<li>AWS ドキュメント &gt; <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/point-in-time-recovery-retention-period.html" target="_blank">Changing your retention period（AWS Backup）</a></li>
+<li>AWS Storage Blog &gt; <a href="https://aws.amazon.com/blogs/storage/streamlining-point-in-time-recovery-pitr-for-amazon-aurora-with-aws-backup/" target="_blank">Streamlining point-in-time recovery (PITR) for Amazon Aurora with AWS Backup</a></li>
+<li><a href="https://aws.amazon.com/rds/aurora/pricing/" target="_blank">Amazon Aurora pricing</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

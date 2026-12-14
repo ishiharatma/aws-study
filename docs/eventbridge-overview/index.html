@@ -1,0 +1,177 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Amazon EventBridge</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="eventbridge-overview"
+                  title="Amazon EventBridge"
+                  environment="web"
+                  feedback-link="">
+    
+      <google-codelab-step label="☘️ はじめに" duration="0">
+        <p>本ページは、AWS に関する個人の勉強および勉強会で使用することを目的に、AWS ドキュメントなどを参照し作成しておりますが、記載の誤り等が含まれる場合がございます。</p>
+<p>最新の情報については、AWS 公式ドキュメントをご参照ください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="👀 Contents" duration="0">
+        <ul>
+<li><a href="#amazon-eventbridge-%E3%81%A8%E3%81%AF" target="_blank">Amazon EventBridge とは</a></li>
+<li><a href="#%E6%A7%8B%E6%88%90%E8%A6%81%E7%B4%A0" target="_blank">構成要素</a><ul>
+<li><a href="#%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%83%90%E3%82%B9" target="_blank">イベントバス</a></li>
+<li><a href="#%E3%83%AB%E3%83%BC%E3%83%AB%E3%81%A8%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3" target="_blank">ルールとイベントパターン</a></li>
+<li><a href="#%E3%82%BF%E3%83%BC%E3%82%B2%E3%83%83%E3%83%88" target="_blank">ターゲット</a></li>
+</ul>
+</li>
+<li><a href="#eventbridge-scheduler" target="_blank">EventBridge Scheduler</a></li>
+<li><a href="#eventbridge-pipes" target="_blank">EventBridge Pipes</a></li>
+<li><a href="#saas-%E9%80%A3%E6%90%BA%E3%83%91%E3%83%BC%E3%83%88%E3%83%8A%E3%83%BC%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E3%82%BD%E3%83%BC%E3%82%B9" target="_blank">SaaS 連携（パートナーイベントソース）</a></li>
+<li><a href="#amazon-snssqs-%E3%81%A8%E3%81%AE%E9%81%95%E3%81%84" target="_blank">Amazon SNS・SQS との違い</a></li>
+<li><a href="#%E3%83%A6%E3%83%BC%E3%82%B9%E3%82%B1%E3%83%BC%E3%82%B9" target="_blank">ユースケース</a></li>
+<li><a href="#%E6%96%99%E9%87%91" target="_blank">料金</a></li>
+<li><a href="#%E3%83%A1%E3%83%AA%E3%83%83%E3%83%88" target="_blank">メリット</a></li>
+<li><a href="#%E3%83%87%E3%83%A1%E3%83%AA%E3%83%83%E3%83%88%E6%B3%A8%E6%84%8F%E7%82%B9" target="_blank">デメリット・注意点</a></li>
+<li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Amazon EventBridge とは" duration="0">
+        <p>AWS のサービス、自社アプリケーション、SaaS アプリケーションなどから発生する「イベント」を受け取り、あらかじめ定義したルールに従って Lambda や SQS などの送信先（ターゲット）へ振り分ける、サーバーレスのイベントバスサービスです。もともとは Amazon CloudWatch Events として提供されていた機能が拡張され、2019 年に EventBridge として独立したサービスになりました。</p>
+<p><a href="https://aws.amazon.com/eventbridge/" target="_blank">Amazon EventBridge サービス概要</a></p>
+<p><a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html" target="_blank">Amazon EventBridge ドキュメント</a></p>
+<p><a href="https://aws.amazon.com/eventbridge/faqs/" target="_blank">Amazon EventBridge よくある質問</a></p>
+<p><a href="https://aws.amazon.com/eventbridge/pricing/" target="_blank">Amazon EventBridge の料金</a></p>
+<p>イベント駆動アーキテクチャの中核となるサービスで、サービス同士を直接呼び出す代わりに、EventBridge を介して疎結合に連携させることができます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="構成要素" duration="0">
+        <p>EventBridge は「イベントバス」「ルール」「ターゲット」という 3 つの要素で構成されています。</p>
+<h2 is-upgraded>イベントバス</h2>
+<p>イベントが流れる経路です。アカウントには自動的に用意される「デフォルトイベントバス」に加えて、用途ごとにカスタムイベントバスを作成できます。他の AWS アカウントやリージョンのイベントバスとイベントを共有することも可能です。</p>
+<p>デフォルトイベントバスだけで運用することもできますが、あえてカスタムイベントバスを分けて作ることには、次のような実利があります。</p>
+<ul>
+<li><strong>ルールの見通しを保てる</strong>：デフォルトイベントバスには EC2 の状態変化や GuardDuty の検出結果など、AWS サービスが発行する大量のイベントが常に流れ込みます。自社アプリケーションが発行する独自イベント（注文確定、ユーザー登録など）を同じバスに混在させると、ルールの数が増えるにつれてどのルールが何のためにあるのか把握しづらくなります。アプリケーション用・ドメイン用にバスを分けることで、ルールの見通しと保守性を保てます。</li>
+<li><strong>アクセス制御の単位を分離できる</strong>：イベントバスにはリソースベースポリシーを設定でき、「どのアカウント・どのロールがこのバスにイベントを送信できるか（あるいはこのバスのルールを変更できるか）」をバス単位で制御できます。デフォルトバスに全チームが好きに書き込める状態に比べ、チームやサービスごとにバスを分けて権限を絞ることで、誤ったイベント発行や意図しないルール変更のリスクを抑えられます。</li>
+<li><strong>クロスアカウント共有の範囲を最小化できる</strong>：他アカウントとイベントを共有する際、デフォルトバスを丸ごと共有すると、AWS サービス由来のイベントまで意図せず共有範囲に含めてしまいかねません。共有したいイベントだけをカスタムバスに集約しておけば、共有相手に渡す権限を必要最小限に絞れます。</li>
+<li><strong>障害・設定ミスの影響範囲を限定できる</strong>：あるバスのルール設定を誤った場合でも、影響はそのバスに紐づくイベント・ルールに閉じます。デフォルトバス 1 つに全てを集約していると、1 つのルールの不具合がシステム全体に波及するリスクが高まります。</li>
+<li><strong>ドメイン単位でのオーナーシップを明確にできる</strong>：マイクロサービスやドメインごとにイベントバスを分けることで、「このバスのイベントスキーマはこのチームが責任を持つ」という境界を技術的にも表現しやすくなります。</li>
+</ul>
+<p>一方で、バスを分けすぎるとルールやターゲットの管理箇所が分散し、全体像の把握がかえって難しくなることもあるため、チーム構成やドメイン境界に合わせて適切な粒度で分割するのが実務上のポイントです。</p>
+<h2 is-upgraded>ルールとイベントパターン</h2>
+<p>受信したイベントのうち、どのイベントを処理対象にするかを「イベントパターン」として定義します。イベントの送信元サービスや、イベント本文の特定フィールドの値に基づいてマッチングさせることができます。時刻ベースで定期実行したい場合は、cron 式やレート式によるスケジュールルールも作成できます。</p>
+<h2 is-upgraded>ターゲット</h2>
+<p>ルールに一致したイベントの転送先です。Lambda 関数、Step Functions ステートマシン、SQS キュー、SNS トピック、Kinesis Data Streams、ECS タスクなど、多数のターゲットタイプがサポートされています。1 つのルールに対して複数のターゲットを設定することもできます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="EventBridge Scheduler" duration="0">
+        <p>cron 実行に特化した機能で、数百万単位のスケジュールされたタスクを、単一のルールに頼ることなく管理できます。1 回限りの実行や、繰り返し実行のスケジュールを、タイムゾーンを指定して柔軟に設定できます。既存のルールベースのスケジュール機能に比べて、大量のスケジュールジョブを扱う際のスケーラビリティに優れています。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="EventBridge Pipes" duration="0">
+        <p>イベントソース（DynamoDB Streams、Kinesis、SQS、MSK など）とターゲットの間を、ポイントツーポイントで接続するための機能です。イベントのフィルタリング、変換（データのエンリッチメント）、ターゲットへの配信までを、Lambda を挟まずに宣言的に設定できます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="SaaS 連携（パートナーイベントソース）" duration="0">
+        <p>Datadog、PagerDuty、Zendesk、Auth0 といった SaaS ベンダーが発行するイベントを、パートナーイベントソースとして直接受信できます。自前で Webhook の受け口を実装しなくても、SaaS 側のイベントをトリガーに AWS 側の処理を起動できます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Amazon SNS・SQS との違い" duration="0">
+        <p>いずれもメッセージング・通知の基盤として使われますが、役割が異なります。</p>
+<ul>
+<li>Amazon SNS：Pub/Sub 型の通知サービス。トピックを購読している複数の宛先へ、シンプルにメッセージをファンアウトする</li>
+<li>Amazon SQS：メッセージキューイングサービス。メッセージを一時的に保持し、コンシューマーが自分のペースで処理する</li>
+<li>Amazon EventBridge：イベントの内容（属性やペイロードの値）に基づいた高度なルーティングができる。SaaS 連携やスケジューリングなど、イベント駆動アーキテクチャ全体のハブとしての機能が豊富</li>
+</ul>
+<p>シンプルな Pub/Sub であれば SNS、高度なイベントフィルタリングやルーティング、SaaS 連携が必要であれば EventBridge、という使い分けが一般的です。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="ユースケース" duration="0">
+        <ul>
+<li>マイクロサービス間の疎結合な連携（あるサービスの状態変化を、他の複数サービスに通知する）</li>
+<li>定期バッチ処理のスケジュール実行（EventBridge Scheduler／ルール）</li>
+<li>SaaS からのイベントをトリガーにした自動化（インシデント発生時の通知フローなど）</li>
+<li>セキュリティイベント（GuardDuty の検出結果など）を受けて自動対処を行う仕組み</li>
+<li>DynamoDB や Kinesis のストリームデータを、Pipes 経由でフィルタ・変換して他サービスへ連携</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="料金" duration="0">
+        <p>料金が発生するのは基本的にカスタムイベントバスへのイベント取り込みに対してで、AWS のサービスから発生するイベントの取り込みやルールの評価、ターゲットへの配信自体には EventBridge 側の料金は発生しません（ターゲット側のサービス料金は別途かかります）。EventBridge Scheduler は、月間一定回数までの無料利用枠を超えた呼び出し回数に応じて課金されます。最新の料金は <a href="https://aws.amazon.com/eventbridge/pricing/" target="_blank">Amazon EventBridge の料金ページ</a> を確認してください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="メリット" duration="0">
+        <ul>
+<li>サービス同士を直接連携させず、イベントバスを介して疎結合に保てる</li>
+<li>イベントパターンによる柔軟なフィルタリング・ルーティングができる</li>
+<li>SaaS との連携や大規模スケジューリングなど、周辺機能が充実している</li>
+<li>サーバーレスで、インフラ管理が不要</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="デメリット・注意点" duration="0">
+        <ul>
+<li>イベントの配信順序は保証されない（順序性が必要な場合は SQS FIFO など別の仕組みが必要）</li>
+<li>イベントペイロードのサイズには上限があり、大きなデータそのものを流すのには向かない</li>
+<li>複雑なイベントパターンやターゲットが増えると、どのルールが何を処理しているかの見通しが悪くなることがある</li>
+<li>配信は基本的に At-least-once（重複配信の可能性がある）ため、受信側でべき等性を考慮する必要がある</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="📖 まとめ" duration="0">
+        <p>Amazon EventBridge は、AWS サービス・自社アプリケーション・SaaS から発生するイベントを一元的に受け止め、柔軟なルールでルーティングする、イベント駆動アーキテクチャの中核サービスです。単純な通知には SNS、順序保証や再処理が必要なキューイングには SQS、というように役割の異なるサービスと組み合わせて使うことで、疎結合で拡張性の高いシステムを構築できます。</p>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

@@ -65,5 +65,10 @@
   {"id":"dms-overview","title":"【初心者向け】AWS Database Migration Service(DMS) 入門！完全ガイド","created":"2025-12-02T02:09:53+09:00","updated":"","category":"data-migration","icon":"Arch_AWS-Database-Migration-Service_64.png","description":"ダウンタイムを最小化してオンプレ・他クラウドからDBを移行するDMSを解説"},
   {"id":"q-overview","title":"【初心者向け】Amazon Q Developer 入門！完全ガイド","created":"2025-09-03T01:25:51+09:00","updated":"","category":"other","icon":"Arch_Amazon-Bedrock_64.png","description":"AI搭載の開発者アシスタントAmazon Q Developerのコード補完・セキュリティスキャン機能を解説"},
   {"id":"bedrock-apigw-tried-it","title":"【やってみた】Amazon Bedrockを利用した画像生成アプリケーションをAWS CDKで開発してみた！","created":"2024-03-29T14:15:36+09:00","updated":"","category":"other","icon":"Arch_Amazon-Bedrock_64.png","description":"BedrockとAPI Gateway・LambdaをCDKで組み合わせた画像生成アプリの実装例"},
-  {"id":"team-overview","title":"チーム向け AWS 勉強会資料","created":"2026-02-04T13:33:41+09:00","updated":"","category":"other","icon":null,"description":"チーム向けAWS勉強会で使用した資料"}
+  {"id":"team-overview","title":"チーム向け AWS 勉強会資料","created":"2026-02-04T13:33:41+09:00","updated":"","category":"other","icon":null,"description":"チーム向けAWS勉強会で使用した資料"},
+  {"id":"aurora-backup-cost","title":"Amazon Aurora のバックアップ課金を理解して保持期間を決める","created":"2026-12-14T00:00:00+09:00","updated":"","category":"database","icon":"Arch_Amazon-Aurora_64.png","description":"Auroraのバックアップ課金の仕組みと保持期間の決め方を解説"},
+  {"id":"eventbridge-overview","title":"【初心者向け】Amazon EventBridge 入門！完全ガイド","created":"2026-12-14T00:00:00+09:00","updated":"","category":"application-integration","icon":"Arch_Amazon-EventBridge_64.png","description":"イベント駆動アーキテクチャを実現するEventBridgeを解説"},
+  {"id":"organizations-overview","title":"【初心者向け】AWS Organizations 入門！完全ガイド","created":"2026-12-14T00:00:00+09:00","updated":"","category":"management","icon":"Arch_AWS-Organizations_64.png","description":"複数AWSアカウントを一元管理するOrganizationsを解説"},
+  {"id":"redshift-overview","title":"【初心者向け】Amazon Redshift 入門！完全ガイド","created":"2026-12-14T00:00:00+09:00","updated":"","category":"database","icon":"Arch_Amazon-Redshift_64.png","description":"大規模データ分析向けDWHのRedshiftを解説"},
+  {"id":"sagemaker-overview","title":"【初心者向け】Amazon SageMaker 入門！完全ガイド","created":"2026-12-14T00:00:00+09:00","updated":"","category":"other","icon":null,"description":"機械学習の開発・学習・デプロイを支えるSageMakerを解説"}
 ]

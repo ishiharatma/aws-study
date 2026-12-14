@@ -1,0 +1,186 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Amazon Redshift</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="redshift-overview"
+                  title="Amazon Redshift"
+                  environment="web"
+                  feedback-link="">
+    
+      <google-codelab-step label="☘️ はじめに" duration="0">
+        <p>本ページは、AWS に関する個人の勉強および勉強会で使用することを目的に、AWS ドキュメントなどを参照し作成しておりますが、記載の誤り等が含まれる場合がございます。</p>
+<p>最新の情報については、AWS 公式ドキュメントをご参照ください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="👀 Contents" duration="0">
+        <ul>
+<li><a href="#amazon-redshift-%E3%81%A8%E3%81%AF" target="_blank">Amazon Redshift とは</a></li>
+<li><a href="#%E3%82%A2%E3%83%BC%E3%82%AD%E3%83%86%E3%82%AF%E3%83%81%E3%83%A3%E3%81%AE%E5%9F%BA%E6%9C%AC" target="_blank">アーキテクチャの基本</a><ul>
+<li><a href="#%E5%88%97%E6%8C%87%E5%90%91%E3%82%B9%E3%83%88%E3%83%AC%E3%83%BC%E3%82%B8%E3%81%A8-mpp" target="_blank">列指向ストレージと MPP</a></li>
+<li><a href="#%E3%83%8E%E3%83%BC%E3%83%89%E3%82%BF%E3%82%A4%E3%83%97" target="_blank">ノードタイプ</a></li>
+</ul>
+</li>
+<li><a href="#provisioned-%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%BF%E3%83%BC%E3%81%A8-redshift-serverless" target="_blank">Provisioned クラスターと Redshift Serverless</a></li>
+<li><a href="#%E4%B8%BB%E3%81%AA%E6%A9%9F%E8%83%BD" target="_blank">主な機能</a><ul>
+<li><a href="#redshift-spectrum" target="_blank">Redshift Spectrum</a></li>
+<li><a href="#concurrency-scaling" target="_blank">Concurrency Scaling</a></li>
+<li><a href="#%E3%82%BC%E3%83%AD-etl-%E7%B5%B1%E5%90%88" target="_blank">ゼロ ETL 統合</a></li>
+<li><a href="#redshift-ml" target="_blank">Redshift ML</a></li>
+</ul>
+</li>
+<li><a href="#%E3%83%87%E3%83%BC%E3%82%BF%E5%88%86%E6%95%A3%E3%81%A8%E3%82%BD%E3%83%BC%E3%83%88%E3%82%AD%E3%83%BC" target="_blank">データ分散とソートキー</a></li>
+<li><a href="#%E3%82%BB%E3%82%AD%E3%83%A5%E3%83%AA%E3%83%86%E3%82%A3" target="_blank">セキュリティ</a></li>
+<li><a href="#%E3%83%A6%E3%83%BC%E3%82%B9%E3%82%B1%E3%83%BC%E3%82%B9" target="_blank">ユースケース</a></li>
+<li><a href="#%E6%96%99%E9%87%91" target="_blank">料金</a></li>
+<li><a href="#%E4%BB%96%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E3%81%A8%E3%81%AE%E4%BD%BF%E3%81%84%E5%88%86%E3%81%91" target="_blank">他サービスとの使い分け</a></li>
+<li><a href="#%E3%83%A1%E3%83%AA%E3%83%83%E3%83%88" target="_blank">メリット</a></li>
+<li><a href="#%E3%83%87%E3%83%A1%E3%83%AA%E3%83%83%E3%83%88%E6%B3%A8%E6%84%8F%E7%82%B9" target="_blank">デメリット・注意点</a></li>
+<li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Amazon Redshift とは" duration="0">
+        <p>ペタバイト規模のデータを扱えるフルマネージドのデータウェアハウス（DWH）サービスです。大量の構造化データに対する複雑な集計・分析クエリを高速に処理することに特化しています。</p>
+<p><a href="https://aws.amazon.com/redshift/" target="_blank">Amazon Redshift サービス概要</a></p>
+<p><a href="https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html" target="_blank">Amazon Redshift ドキュメント</a></p>
+<p><a href="https://aws.amazon.com/redshift/faqs/" target="_blank">Amazon Redshift よくある質問</a></p>
+<p><a href="https://aws.amazon.com/redshift/pricing/" target="_blank">Amazon Redshift の料金</a></p>
+<p>OLTP（オンライン取引処理）向けの RDS や Aurora とは異なり、Redshift は OLAP（オンライン分析処理）、つまり大量データの読み取り・集計を伴う分析ワークロード向けに設計されています。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="アーキテクチャの基本" duration="0">
+        <h2 is-upgraded>列指向ストレージと MPP</h2>
+<p>Redshift は、行ではなく列単位でデータを格納する「列指向ストレージ」を採用しています。分析クエリは特定の列だけを集計することが多いため、必要な列だけを読み込むことで I/O を削減できます。また、複数のコンピュートノードにデータとクエリ処理を分散して並列実行する MPP（Massively Parallel Processing）アーキテクチャにより、大量データに対するクエリを高速化しています。</p>
+<h2 is-upgraded>ノードタイプ</h2>
+<p>クラスターは、クエリの受付や実行計画の作成を行うリーダーノードと、実際にデータを保持し処理を行う複数のコンピュートノードで構成されます。コンピュートノードには、コンピュートとストレージが一体になった DC2（高いコンピュート性能重視）と、コンピュートとストレージを分離してスケーラブルにした RA3（大容量データ・柔軟なスケーリング重視）などのタイプがあります。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Provisioned クラスターと Redshift Serverless" duration="0">
+        <p>Redshift には 2 つの利用形態があります。</p>
+<ul>
+<li>Provisioned クラスター：ノードタイプとノード数を自分で選択し、クラスターとして常時起動しておく従来型の利用形態。予測可能な安定したワークロードに向く</li>
+<li>Redshift Serverless：RPU（Redshift Processing Unit）という単位でコンピュートリソースを自動的にプロビジョニング・スケーリングする形態。ワークロードがアクティブな間だけ課金され、利用頻度が不規則な分析基盤や、開発・検証環境に向く</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="主な機能" duration="0">
+        <h2 is-upgraded>Redshift Spectrum</h2>
+<p>クラスターにデータをロードすることなく、Amazon S3 上に置いたデータに対して直接 SQL クエリを実行できる機能です。頻繁にアクセスするデータはクラスターに、あまりアクセスしない大容量データは S3 に置く、といった使い分けができます。</p>
+<h2 is-upgraded>Concurrency Scaling</h2>
+<p>急なクエリ集中が発生した際に、追加のクラスターリソースを自動的に、かつ透過的に立ち上げて処理をさばく機能です。一定の無料利用枠があり、それを超えた分のみ課金されます。</p>
+<h2 is-upgraded>ゼロ ETL 統合</h2>
+<p>Aurora や RDS for MySQL などのトランザクションデータベースのデータを、ETL パイプラインを構築することなく、ほぼリアルタイムで Redshift に反映できる統合機能です。分析のためのデータ連携パイプラインの構築・運用の手間を減らせます。</p>
+<h2 is-upgraded>Redshift ML</h2>
+<p>SQL 文だけで Amazon SageMaker と連携した機械学習モデルの作成・トレーニング・推論を行える機能です。データサイエンティストでなくても、使い慣れた SQL の延長で予測分析を行えます。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="データ分散とソートキー" duration="0">
+        <p>クエリ性能を最適化するために、テーブルには「分散キー」と「ソートキー」を設定します。分散キーはテーブルの行を各コンピュートノードにどう配置するかを決め、関連するテーブル同士を同じノードに配置することで、ノード間のデータ転送（シャッフル）を減らせます。ソートキーは、ディスク上でのデータの並び順を決め、範囲検索やフィルタリングを高速化します。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="セキュリティ" duration="0">
+        <p>VPC 内への配置、保管時の KMS 暗号化、通信の SSL/TLS 暗号化に加え、行レベル・列レベルのアクセス制御、AWS Lake Formation と連携したきめ細かいデータアクセス制御など、エンタープライズ向けのセキュリティ機能が備わっています。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="ユースケース" duration="0">
+        <ul>
+<li>全社的なデータウェアハウスとしての BI・レポーティング基盤</li>
+<li>複数システムから集約したログ・トランザクションデータの大規模分析</li>
+<li>Amazon QuickSight などの BI ツールと連携したダッシュボード構築</li>
+<li>S3 データレイクと組み合わせたレイクハウスアーキテクチャ</li>
+<li>SQL ベースでの機械学習予測（Redshift ML）</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="料金" duration="0">
+        <p>Provisioned クラスターはノードタイプ・ノード数に応じた時間課金、Redshift Serverless は消費した RPU 時間（秒単位、60 秒の最低利用）に応じた課金です。いずれもストレージ使用量に応じた料金が別途発生します。Concurrency Scaling や Redshift Spectrum など、機能ごとに個別の課金体系があるため、詳細は <a href="https://aws.amazon.com/redshift/pricing/" target="_blank">Amazon Redshift の料金ページ</a> を確認してください。</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="他サービスとの使い分け" duration="0">
+        <ul>
+<li>Amazon Athena：S3 上のデータに対してサーバーレスにアドホッククエリを実行したい場合。インフラ管理が不要な反面、頻繁な大規模分析には Redshift の方がコスト効率・パフォーマンスに優れることが多い</li>
+<li>Amazon RDS／Aurora：OLTP（日々のトランザクション処理）向け。Redshift は OLAP（分析）向けであり、役割が異なる</li>
+<li>Amazon EMR：Hadoop／Spark エコシステムを使った大規模な分散データ処理基盤が必要な場合</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="メリット" duration="0">
+        <ul>
+<li>列指向ストレージと MPP により、大規模データに対する分析クエリが高速</li>
+<li>Serverless により、利用頻度が不規則なワークロードでもコストを抑えやすい</li>
+<li>Redshift Spectrum やゼロ ETL 統合により、S3 やトランザクション DB とのデータ連携が容易</li>
+<li>SQL の知識だけで機械学習まで扱える（Redshift ML）</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="デメリット・注意点" duration="0">
+        <ul>
+<li>OLTP のような高頻度の単純な読み書きには向いておらず、DWH 用途に特化している</li>
+<li>分散キー・ソートキーの設計を誤ると、期待した性能が出ないことがある</li>
+<li>Provisioned クラスターは常時起動が前提のため、利用が少ない時間帯もコストが発生する（Serverless で緩和可能）</li>
+<li>大量データを扱う性質上、他の DB サービスに比べてコスト規模が大きくなりやすい</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="📖 まとめ" duration="0">
+        <p>Amazon Redshift は、大量データに対する複雑な分析クエリを高速に処理するために設計されたデータウェアハウスです。Provisioned と Serverless という 2 つの利用形態、Redshift Spectrum によるデータレイク連携、ゼロ ETL 統合など、分析基盤としての要件に応じた機能が揃っています。OLTP 用途の RDS・Aurora や、サーバーレスなアドホック分析向けの Athena とは役割が異なるため、ワークロードの性質に応じて使い分けることが重要です。</p>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>
