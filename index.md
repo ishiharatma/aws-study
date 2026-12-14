@@ -21,7 +21,7 @@
 
 [AWS Lambda 概要](/articles_base/lambda-overview.md)
 
-[AWS Lambda の 3 つのコンピュートプリミティブ比較](/articles_base/lambda-event-vs-web-vs-microvms.md)
+[AWS Lambda の 3 つの実行形態比較](/articles_base/lambda-event-vs-web-vs-microvms.md)
 
 [AWS Lambda MicroVMs 概要](/articles_base/lambda-microvms-overview.md)
 

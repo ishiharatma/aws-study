@@ -42,7 +42,7 @@ emoji: "⏳"
 
 2025 年 12 月の re:Invent 2025 で発表された、Lambda 上で長時間・複数ステップにわたる耐久性のあるワークフローを、普通の逐次的なコードとして書けるようにする機能です。注文処理やユーザーオンボーディングのような多段階の業務フロー、あるいは複数回の LLM 呼び出しやツール実行を伴う AI エージェントのワークフローを、追加のオーケストレーションサービスを組まずに Lambda の開発体験の延長線上で実装できるようにすることを狙っています。
 
-durable functions は独立したコンピュートの種類ではなく、Event Functions（従来の Lambda 関数）に追加する機能です。Lambda の種類の違いは [AWS Lambda の 3 つのコンピュートプリミティブ比較](./lambda-event-vs-web-vs-microvms.md) にまとめています。
+durable functions は独立したコンピュートの種類ではなく、Event Functions（従来の Lambda 関数）に追加する機能です。Lambda の種類の違いは [AWS Lambda の 3 つの実行形態比較](https://zenn.dev/issy/articles/zenn-lambda-event-vs-web-vs-microvms) にまとめています。
 
 [AWS Lambda announces durable functions for multi-step applications and AI workflows](https://aws.amazon.com/about-aws/whats-new/2025/12/lambda-durable-multi-step-applications-ai-workflows/)
 
@@ -213,7 +213,7 @@ durable functions の料金は、次の要素の組み合わせで構成され�
 - Step Functions のようなワークフローのグラフ表示はなく、コンソールで見られるのは実行のタイムラインとチェックポイント履歴が中心
 - 1 実行あたりのデータは 100 MB、操作数は 30,000 までというクォータがあり、長大なループには向かない
 - 料金体系が「コンピュート課金＋耐久操作課金＋データ量課金＋保持課金」の複合になっており、Step Functions や通常の Lambda 単体に比べてコスト試算がやや複雑
-- 数千規模の分岐を持つような大規模なステートマシンについては、深いリプレイチェーンになりやすく、Step Functions の方が効率的だとする指摘もある
+- 数千規模の分岐を持つような大規模なステートマシンでは、リプレイのチェーンが深くなりやすく、Step Functions の方が効率的な場合がある
 
 ## 📖 まとめ
 

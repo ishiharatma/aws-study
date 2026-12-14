@@ -51,7 +51,7 @@ emoji: "⚡"
 
 サーバーをプロビジョニングまたは管理せずにコードを実行できるようにするコンピューティングサービスです。FaaS(Function as a Service：ファース、エフアース)に分類されるサービスです。
 
-2026 年 10 月に Lambda Web Functions が登場し、Lambda のコンピュートプリミティブは Event Functions、Web Functions、MicroVMs の 3 種類になりました。従来の Lambda 関数は Event Functions と呼ばれるようになりましたが、変わったのは呼称だけで、API、`AWS::Lambda::Function`、ARN、コードはそのままです。本ページの内容は Event Functions についての説明です。3 種類の違いは [AWS Lambda の 3 つのコンピュートプリミティブ比較](./lambda-event-vs-web-vs-microvms.md) を参照してください。
+2026 年 10 月に Lambda Web Functions が登場し、Lambda の実行形態は Event Functions、Web Functions、MicroVMs の 3 種類になりました。従来の Lambda 関数は Event Functions と呼ばれるようになりましたが、変わったのは呼称だけで、API、`AWS::Lambda::Function`、ARN、コードはそのままです。本ページの内容は Event Functions についての説明です。3 種類の違いは [AWS Lambda の 3 つの実行形態比較](./lambda-event-vs-web-vs-microvms.md) を参照してください。
 
 【AWS Black Belt Online Seminar】[AWS Lambda Part1(YouTube)](https://www.youtube.com/watch?v=QvPgjEwgiew)(1:02:22)
 

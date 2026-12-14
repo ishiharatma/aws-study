@@ -42,11 +42,11 @@ Lambda 関数は本来、`event` と `context` を受け取るハンドラー関
 
 ## Lambda Web Functions との関係
 
-2026 年 10 月に、HTTP サーバーをそのまま動かせる Lambda Web Functions が登場しました。目的は近いものの、Web Functions は Lambda のプリミティブそのもので、1 つの実行環境で複数のリクエストを同時に処理します。Lambda Web Adapter は Event Functions の上で動く拡張で、1 環境 1 リクエストのモデルのままです。
+2026 年 10 月に、HTTP サーバーをそのまま動かせる Lambda Web Functions が登場しました。目的は近いものの、Web Functions は Lambda の実行形態の 1 つで、1 つの実行環境で複数のリクエストを同時に処理します。Lambda Web Adapter は Event Functions の上で動く拡張で、1 環境 1 リクエストのモデルのままです。
 
 Web Functions の対応ランタイムは現在 Node.js 24 のみです。Lambda Web Adapter の README では、新規の Node.js Web アプリには Web Functions を、それ以外のランタイムやコンテナイメージでは引き続き Lambda Web Adapter を使うことを勧めています。
 
-種類ごとの違いは [AWS Lambda の 3 つのコンピュートプリミティブ比較](./lambda-event-vs-web-vs-microvms.md) を参照してください。
+種類ごとの違いは [AWS Lambda の 3 つの実行形態比較](https://zenn.dev/issy/articles/zenn-lambda-event-vs-web-vs-microvms) を参照してください。
 
 ## なぜ必要になるのか
 
@@ -192,10 +192,10 @@ API Gateway と組み合わせた CDK の実装は [apigw-lambda-web-adapter](ht
 
 ## デメリット・注意点
 
-- Lambda 自体の制約（最大実行時間、ペイロードサイズ、同時実行数などのクォータ）がなくなるわけではない
+- Lambda 自体の制約（最大実行時間、ペイロードサイズ、同時実行数などのクォータ）は、Adapter を使っても引き続き適用される
 - 常時 HTTP サーバープロセスと Adapter プロセスが実行環境内で動作するため、素の Lambda ハンドラーに比べてわずかにオーバーヘッドが増える
 - ステートフルな WebSocket のような長時間の双方向接続には、Lambda の実行時間上限や API Gateway の制約が別途関わってくるため、そのままでは不向きなケースがある
-- コールドスタート自体は Lambda 側の特性に依存するため、Adapter の導入だけで解消されるわけではない（言語ランタイムやイメージサイズの最適化は引き続き必要）
+- コールドスタートは Lambda 側の特性に依存するため、Adapter の導入だけでは改善できず、言語ランタイムやイメージサイズの最適化が引き続き必要
 
 ## 📖 まとめ
 

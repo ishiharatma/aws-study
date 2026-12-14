@@ -6,7 +6,7 @@
   "updated": "2026-11-11T13:23:32+09:00",
   "id": "lambda-event-vs-web-vs-microvms",
   "duration": 0,
-  "title": "AWS Lambda の 3 つのコンピュートプリミティブ比較",
+  "title": "AWS Lambda の 3 つの実行形態比較",
   "authors": "ishr",
   "summary": "Summary",
   "source": "C:\\git\\GitHub\\private\\aws-study\\claat_header\\..\\claat_lambda-event-vs-web-vs-microvms.md",

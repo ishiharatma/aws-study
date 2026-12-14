@@ -1,4 +1,4 @@
-# AWS Lambda の 3 つのコンピュートプリミティブ比較<!-- omit in toc -->
+# AWS Lambda の 3 つの実行形態比較<!-- omit in toc -->
 
 ![icon](/images/icons/64/Arch_AWS-Lambda_64.png)
 
@@ -19,19 +19,15 @@
 - [どれを選ぶか](#どれを選ぶか)
 - [組み合わせの例](#組み合わせの例)
 - [コストの考え方](#コストの考え方)
-- [動かして確認する](#動かして確認する)
-  - [Web Functions のストリーミングと多重実行](#web-functions-のストリーミングと多重実行)
-  - [durable functions の承認待ちワークフロー](#durable-functions-の承認待ちワークフロー)
-  - [MicroVMs のサスペンドとレジューム](#microvms-のサスペンドとレジューム)
 - [既存記事と実装例](#既存記事と実装例)
-- [Web 上の比較記事](#web-上の比較記事)
+- [参考情報](#参考情報)
 - [📖 まとめ](#-まとめ)
 
 ## Lambda は 3 種類になった
 
 <!-- Duration: 00:02:00 -->
 
-[What is AWS Lambda?](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) には、Lambda のコンピュートプリミティブとして次の 3 種類が挙げられています。
+[What is AWS Lambda?](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) には、Lambda の実行形態として次の 3 種類が挙げられています。
 
 - Event Functions
   - 従来の Lambda 関数。イベントで呼び出され、ハンドラが動く
@@ -89,7 +85,7 @@ Managed Instances は Event Functions を EC2 上で動かす実行基盤の選�
 
 <!-- Duration: 00:01:00 -->
 
-Web Functions の登場前から、[Lambda Web Adapter](./lambda-web-adapter-overview.md) を使えば Web フレームワークを Event Functions で動かせました。Lambda Web Adapter は Event Functions の上で動くアダプターなので、Node.js 以外の言語や、1 環境 1 リクエストのモデルが必要な場合は引き続き選択肢になります。
+Web Functions の登場前から、[Lambda Web Adapter](https://zenn.dev/issy/articles/zenn-lambda-web-adapter-overview) を使えば Web フレームワークを Event Functions で動かせました。Lambda Web Adapter は Event Functions の上で動くアダプターなので、Node.js 以外の言語や、1 環境 1 リクエストのモデルが必要な場合は引き続き選択肢になります。
 
 ## どれを選ぶか
 
@@ -113,7 +109,7 @@ ECS や Fargate との使い分けについて公式の比較はありません�
 
 <!-- Duration: 00:02:00 -->
 
-実際のシステムでは、1 種類に揃える必要はありません。
+実際のシステムでは、要求に応じて複数を組み合わせます。
 
 - Web Functions の API + Event Functions の非同期処理
   - リクエストを受けて SQS に入れ、Event Functions で後続処理を実行する
@@ -137,93 +133,13 @@ ap-northeast-1 の arm64 の単価は次のとおりです（2026 年 10 月時�
 
 [lambda-web-functions-express](https://github.com/ishiharatma/aws-cdk-reference-architectures/tree/main/infrastructure/workspaces/lambda-web-functions-express) の Todos API で試算すると、100 万リクエストあたり Web Functions は約 $0.45、Event Functions は約 $0.25 に API Gateway REST API の $4.25 が加わります。Web Functions が安くなるのは API Gateway が不要になる分で、コンピュートが安いわけではありません。
 
-active CPU 課金では CPU を使っていない時間に CPU の料金がかからないため、I/O 待ちが多い処理ほど安くなります。I/O 待ちのテストでは、EnvironmentCPUTime 4.6 秒に対して ActiveTime 361.7 秒で、CPU を使っていたのは約 1.3% でした。逆に CPU バウンドの処理では利点がなくなり、Node.js が 2 vCPU のうち 1 つしか使わない点も不利です。
+active CPU 課金では CPU を使っていない時間に CPU の料金がかからないため、I/O 待ちが多い処理ほど安くなります。I/O 待ちのテストでは、EnvironmentCPUTime 4.6 秒に対して ActiveTime 361.7 秒で、CPU を使っていたのは約 1.3% でした。一方、計算処理など CPU を使い続ける処理では、この利点がなくなります。Node.js が 2 vCPU のうち 1 つしか使えない点も不利です。
 
-⚠️ Web Functions のメモリは環境の存続期間全体に課金されます。1 環境が常時動いていると、それだけで月に約 $2.2 かかります。
+⚠️ Web Functions のメモリは環境の存続期間全体に課金されます。1 環境が常時動いていると、消費メモリが約 200 MB の場合でも、メモリだけで月に約 $2.2 かかります。
 
 短い CRUD だけなら、CloudFront + Function URL + Event Functions の構成の方が安くなります。
 
 MicroVMs はセッションの長さで考えます。実行中は秒課金で、サスペンド中はスナップショットのストレージのみになるので、アイドルポリシーの設定がコストに直結します。
-
-## 動かして確認する
-
-<!-- Duration: 00:10:00 -->
-
-3 つとも [aws-cdk-reference-architectures](https://github.com/ishiharatma/aws-cdk-reference-architectures) のワークスペースを使います。最初に依存関係をインストールし、環境変数を設定します。
-
-```bash
-cd infrastructure && npm install
-export PROJECT=myproject ENV=dev
-```
-
-### Web Functions のストリーミングと多重実行
-
-```bash
-npm run bootstrap -w workspaces/lambda-web-functions-express
-cdk bootstrap aws://<account-id>/us-east-1 --profile ${PROJECT}-${ENV}
-npm run stage:deploy:all -w workspaces/lambda-web-functions-express
-```
-
-スタックの出力 `DistributionUrl` を `URL` に入れて実行します。
-
-```bash
-curl -s "$URL/health"
-curl -N "$URL/debug/stream?count=5&intervalMs=500"
-curl -s "$URL/debug/env" | jq .
-```
-
-`curl -N` で 500 ms ごとに 1 行ずつ届くのが見どころです。
-
-ワークスペースのディレクトリで次を実行すると、同時リクエストの動作を確認できます。
-
-```bash
-./test-api.sh --project myproject --env dev --only concurrency --parallel 30
-```
-
-### durable functions の承認待ちワークフロー
-
-`infrastructure` でデプロイしたあと、ワークスペースのディレクトリでデモ用のユーザーを作成します。
-
-```bash
-npm run stage:deploy:all -w workspaces/lambda-durable-functions-approval
-
-cd workspaces/lambda-durable-functions-approval
-./scripts/create-demo-users.sh <DemoUserPoolId> requester@example.com approver@example.com \
-  --profile ${PROJECT}-${ENV} --region ap-northeast-1
-```
-
-`DemoWebUrl` を 2 つのブラウザで開き、申請者と承認者としてサインインします。`受付 → 承認待ち → 決定受信 → 完了` と進み、「自分で承認してみる」は 403、2 回目の決定は 409 になります。承認を待っている間、compute の課金は発生しません。コンソールの Durable executions タブでタイムラインを確認できます。
-
-確認が終わったら、待機中の実行を止めてから削除します。待機中の実行があると、関数の削除が待たされます。
-
-```bash
-aws lambda list-durable-executions-by-function --function-name "<WorkflowFunctionName>" --statuses RUNNING
-aws lambda stop-durable-execution --durable-execution-arn "<arn>"
-cd ../.. && npm run stage:destroy:all -w workspaces/lambda-durable-functions-approval
-```
-
-### MicroVMs のサスペンドとレジューム
-
-ベースイメージが `aws lambda-microvms list-managed-microvm-images` で確認できることを前提にします。
-
-```bash
-cd infrastructure/workspaces/code-server-ec2-vs-lambda-microvms
-PROJECT=<project> ENV=dev npx cdk deploy '**/Microvms' --require-approval never
-
-export PROJECT=<project>
-./scripts/microvm-session.sh start --idle-seconds 120 --profile <profile>
-./scripts/microvm-session.sh connect --profile <profile>
-```
-
-`http://localhost:8443` を開き、次のコマンドで取得したパスワードでログインします。
-
-```bash
-aws secretsmanager get-secret-value --secret-id <project>-dev-code-server-microvms-password --query SecretString --output text
-```
-
-ファイルを作成してしばらく放置し、自動でサスペンドされたあとに再度アクセスすると、ファイルがそのまま残っています。検証ではサスペンド後の初回アクセスは 0.65 秒でした。
-
-終わったら `./scripts/microvm-session.sh stop --profile <profile>` で停止し、スタックも削除します。
 
 ## 既存記事と実装例
 
@@ -231,10 +147,10 @@ aws secretsmanager get-secret-value --secret-id <project>-dev-code-server-microv
 
 サービスごとの解説記事は次のとおりです。
 
-- [AWS Lambda 概要](./lambda-overview.md)
-- [AWS Lambda MicroVMs 概要](./lambda-microvms-overview.md)
-- [AWS Lambda Web Adapter (LWA) 概要](./lambda-web-adapter-overview.md)
-- [AWS Lambda durable functions 概要](./lambda-durable-functions-overview.md)
+- [AWS Lambda 概要](https://zenn.dev/issy/articles/zenn-lambda-overview)
+- [AWS Lambda MicroVMs 概要](https://zenn.dev/issy/articles/zenn-lambda-microvms-overview)
+- [AWS Lambda Web Adapter (LWA) 概要](https://zenn.dev/issy/articles/zenn-lambda-web-adapter-overview)
+- [AWS Lambda durable functions 概要](https://zenn.dev/issy/articles/zenn-lambda-durable-functions-overview)
 
 Web Functions の詳細な検証は Zenn の [Lambda Web Functions を CDK でデプロイして、多重実行・スロットリング・リリースを検証した](https://zenn.dev/issy/articles/aws-lambda-web-functions-express) にまとめています。
 
@@ -253,7 +169,7 @@ CDK の実装は [aws-cdk-reference-architectures](https://github.com/ishiharatm
 | MicroVMs | [lambda-microvms-codex-appserver](https://github.com/ishiharatma/aws-cdk-reference-architectures/tree/main/infrastructure/workspaces/lambda-microvms-codex-appserver) | セッションごとに VM 分離した Codex App Server |
 | MicroVMs | [claude-managed-agents-lambda-microvms](https://github.com/ishiharatma/aws-cdk-reference-architectures/tree/main/infrastructure/workspaces/claude-managed-agents-lambda-microvms) | Claude Managed Agents のセルフホスト型サンドボックス |
 
-## Web 上の比較記事
+## 参考情報
 
 <!-- Duration: 00:01:00 -->
 
@@ -262,18 +178,10 @@ CDK の実装は [aws-cdk-reference-architectures](https://github.com/ishiharatm
 - [Announcing AWS Lambda Web Functions](https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/)
 - [Exploring AWS Lambda Web Functions](https://aws.amazon.com/blogs/compute/exploring-aws-lambda-web-functions-for-building-web-applications/)
 
-コミュニティの記事には次のものがあります。durable functions と Managed Instances を加えて 5 種類として整理した記事もあります。
-
-- [Lambdaが3種類になったみたいなので、全部試してみた](https://qiita.com/maeda-kazutoshi/items/4674e080c2ce3d53c809)（Qiita、3 種類を実機で試した記事）
-- [AWS Lambda Web Functionsから考えるAWS Lambdaとは何なのか](https://qiita.com/ymd65536/items/3bc00ba77b87808bda9b)（Qiita）
-- [FaaS比較シリーズ #1](https://qiita.com/Doc-Tanukichi/items/0d62a69743f03f01a294)（Qiita）
-- [Which AWS Lambda Type Should You Pick in 2026?](https://builder.aws.com/content/3LKHlt0CjHOlkrS1lLEH9jdnzfX/which-aws-lambda-type-should-you-pick-in-2026)（AWS Builder Center のコミュニティ投稿）
-- [What Is AWS Lambda in 2026? 5 Flavors Explained](https://ranthebuilder.cloud/blog/what-is-aws-lambda-in-2026-5-flavors-explained/)
-
 ## 📖 まとめ
 
 <!-- Duration: 00:01:00 -->
 
 3 種類の違いは、呼び出し方と、状態とライフサイクルを誰が持つかに表れます。AWS のイベントで動かすなら Event Functions、HTTP サーバーをそのまま動かすなら Web Functions、セッションごとに隔離した環境が必要なら MicroVMs です。
 
-Event Functions は名前が変わっただけなので、既存の関数を移行する必要はありません。Web Functions は API Gateway をなくせるかどうかでコストの結論が変わるので、必要な機能を確認してから検討しましょう。
+Event Functions は名前が変わっただけなので、既存の関数はそのまま使えます。Web Functions は API Gateway をなくせるかどうかでコストの結論が変わるので、必要な機能を確認してから検討しましょう。
