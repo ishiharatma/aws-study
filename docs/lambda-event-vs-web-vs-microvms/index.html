@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
   <meta name="theme-color" content="#4F7DC9">
   <meta charset="UTF-8">
-  <title>AWS Lambda の 3 つのコンピュートプリミティブ比較</title>
+  <title>AWS Lambda の 3 つの実行形態比較</title>
   <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
   <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
   <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
@@ -23,7 +23,7 @@
   <google-codelab-analytics gaid="G-01ZZ95D1K9"></google-codelab-analytics>
   <google-codelab codelab-gaid=""
                   id="lambda-event-vs-web-vs-microvms"
-                  title="AWS Lambda の 3 つのコンピュートプリミティブ比較"
+                  title="AWS Lambda の 3 つの実行形態比較"
                   environment="web"
                   feedback-link="">
     
@@ -43,14 +43,8 @@
 <li><a href="#%E3%81%A9%E3%82%8C%E3%82%92%E9%81%B8%E3%81%B6%E3%81%8B" target="_blank">どれを選ぶか</a></li>
 <li><a href="#%E7%B5%84%E3%81%BF%E5%90%88%E3%82%8F%E3%81%9B%E3%81%AE%E4%BE%8B" target="_blank">組み合わせの例</a></li>
 <li><a href="#%E3%82%B3%E3%82%B9%E3%83%88%E3%81%AE%E8%80%83%E3%81%88%E6%96%B9" target="_blank">コストの考え方</a></li>
-<li><a href="#%E5%8B%95%E3%81%8B%E3%81%97%E3%81%A6%E7%A2%BA%E8%AA%8D%E3%81%99%E3%82%8B" target="_blank">動かして確認する</a><ul>
-<li><a href="#web-functions-%E3%81%AE%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%9F%E3%83%B3%E3%82%B0%E3%81%A8%E5%A4%9A%E9%87%8D%E5%AE%9F%E8%A1%8C" target="_blank">Web Functions のストリーミングと多重実行</a></li>
-<li><a href="#durable-functions-%E3%81%AE%E6%89%BF%E8%AA%8D%E5%BE%85%E3%81%A1%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC" target="_blank">durable functions の承認待ちワークフロー</a></li>
-<li><a href="#microvms-%E3%81%AE%E3%82%B5%E3%82%B9%E3%83%9A%E3%83%B3%E3%83%89%E3%81%A8%E3%83%AC%E3%82%B8%E3%83%A5%E3%83%BC%E3%83%A0" target="_blank">MicroVMs のサスペンドとレジューム</a></li>
-</ul>
-</li>
 <li><a href="#%E6%97%A2%E5%AD%98%E8%A8%98%E4%BA%8B%E3%81%A8%E5%AE%9F%E8%A3%85%E4%BE%8B" target="_blank">既存記事と実装例</a></li>
-<li><a href="#web-%E4%B8%8A%E3%81%AE%E6%AF%94%E8%BC%83%E8%A8%98%E4%BA%8B" target="_blank">Web 上の比較記事</a></li>
+<li><a href="#%E5%8F%82%E8%80%83%E6%83%85%E5%A0%B1" target="_blank">参考情報</a></li>
 <li><a href="#-%E3%81%BE%E3%81%A8%E3%82%81" target="_blank">📖 まとめ</a></li>
 </ul>
 
@@ -58,7 +52,7 @@
       </google-codelab-step>
     
       <google-codelab-step label="Lambda は 3 種類になった" duration="0">
-        <p><a href="https://docs.aws.amazon.com/lambda/latest/dg/welcome.html" target="_blank">What is AWS Lambda?</a> には、Lambda のコンピュートプリミティブとして次の 3 種類が挙げられています。</p>
+        <p><a href="https://docs.aws.amazon.com/lambda/latest/dg/welcome.html" target="_blank">What is AWS Lambda?</a> には、Lambda の実行形態として次の 3 種類が挙げられています。</p>
 <ul>
 <li>Event Functions <ul>
 <li>従来の Lambda 関数。イベントで呼び出され、ハンドラが動く</li>
@@ -161,7 +155,7 @@ API（CreateFunction、Invoke）、SDK、CLI、AWS::Lambda::Function、ARN は�
       </google-codelab-step>
     
       <google-codelab-step label="Lambda Web Adapter との関係" duration="0">
-        <p>Web Functions の登場前から、<a href="./lambda-web-adapter-overview.md" target="_blank">Lambda Web Adapter</a> を使えば Web フレームワークを Event Functions で動かせました。Lambda Web Adapter は Event Functions の上で動くアダプターなので、Node.js 以外の言語や、1 環境 1 リクエストのモデルが必要な場合は引き続き選択肢になります。</p>
+        <p>Web Functions の登場前から、<a href="https://zenn.dev/issy/articles/zenn-lambda-web-adapter-overview" target="_blank">Lambda Web Adapter</a> を使えば Web フレームワークを Event Functions で動かせました。Lambda Web Adapter は Event Functions の上で動くアダプターなので、Node.js 以外の言語や、1 環境 1 リクエストのモデルが必要な場合は引き続き選択肢になります。</p>
 
 
       </google-codelab-step>
@@ -201,7 +195,7 @@ API（CreateFunction、Invoke）、SDK、CLI、AWS::Lambda::Function、ARN は�
       </google-codelab-step>
     
       <google-codelab-step label="組み合わせの例" duration="0">
-        <p>実際のシステムでは、1 種類に揃える必要はありません。</p>
+        <p>実際のシステムでは、要求に応じて複数を組み合わせます。</p>
 <ul>
 <li>Web Functions の API + Event Functions の非同期処理 <ul>
 <li>リクエストを受けて SQS に入れ、Event Functions で後続処理を実行する</li>
@@ -245,61 +239,10 @@ API（CreateFunction、Invoke）、SDK、CLI、AWS::Lambda::Function、ARN は�
 </td></tr>
 </table>
 <p><a href="https://github.com/ishiharatma/aws-cdk-reference-architectures/tree/main/infrastructure/workspaces/lambda-web-functions-express" target="_blank">lambda-web-functions-express</a> の Todos API で試算すると、100 万リクエストあたり Web Functions は約 $0.45、Event Functions は約 $0.25 に API Gateway REST API の $4.25 が加わります。Web Functions が安くなるのは API Gateway が不要になる分で、コンピュートが安いわけではありません。</p>
-<p>active CPU 課金では CPU を使っていない時間に CPU の料金がかからないため、I/O 待ちが多い処理ほど安くなります。I/O 待ちのテストでは、EnvironmentCPUTime 4.6 秒に対して ActiveTime 361.7 秒で、CPU を使っていたのは約 1.3% でした。逆に CPU バウンドの処理では利点がなくなり、Node.js が 2 vCPU のうち 1 つしか使わない点も不利です。</p>
-<p>⚠️ Web Functions のメモリは環境の存続期間全体に課金されます。1 環境が常時動いていると、それだけで月に約 $2.2 かかります。</p>
+<p>active CPU 課金では CPU を使っていない時間に CPU の料金がかからないため、I/O 待ちが多い処理ほど安くなります。I/O 待ちのテストでは、EnvironmentCPUTime 4.6 秒に対して ActiveTime 361.7 秒で、CPU を使っていたのは約 1.3% でした。一方、計算処理など CPU を使い続ける処理では、この利点がなくなります。Node.js が 2 vCPU のうち 1 つしか使えない点も不利です。</p>
+<p>⚠️ Web Functions のメモリは環境の存続期間全体に課金されます。1 環境が常時動いていると、消費メモリが約 200 MB の場合でも、メモリだけで月に約 $2.2 かかります。</p>
 <p>短い CRUD だけなら、CloudFront + Function URL + Event Functions の構成の方が安くなります。</p>
 <p>MicroVMs はセッションの長さで考えます。実行中は秒課金で、サスペンド中はスナップショットのストレージのみになるので、アイドルポリシーの設定がコストに直結します。</p>
-
-
-      </google-codelab-step>
-    
-      <google-codelab-step label="動かして確認する" duration="0">
-        <p>3 つとも <a href="https://github.com/ishiharatma/aws-cdk-reference-architectures" target="_blank">aws-cdk-reference-architectures</a> のワークスペースを使います。最初に依存関係をインストールし、環境変数を設定します。</p>
-<pre><code language="language-bash" class="language-bash">cd infrastructure &amp;&amp; npm install
-export PROJECT=myproject ENV=dev
-</code></pre>
-<h2 is-upgraded>Web Functions のストリーミングと多重実行</h2>
-<pre><code language="language-bash" class="language-bash">npm run bootstrap -w workspaces/lambda-web-functions-express
-cdk bootstrap aws://&lt;account-id&gt;/us-east-1 --profile ${PROJECT}-${ENV}
-npm run stage:deploy:all -w workspaces/lambda-web-functions-express
-</code></pre>
-<p>スタックの出力 <code>DistributionUrl</code> を <code>URL</code> に入れて実行します。</p>
-<pre><code language="language-bash" class="language-bash">curl -s &#34;$URL/health&#34;
-curl -N &#34;$URL/debug/stream?count=5&amp;intervalMs=500&#34;
-curl -s &#34;$URL/debug/env&#34; | jq .
-</code></pre>
-<p><code>curl -N</code> で 500 ms ごとに 1 行ずつ届くのが見どころです。</p>
-<p>ワークスペースのディレクトリで次を実行すると、同時リクエストの動作を確認できます。</p>
-<pre><code language="language-bash" class="language-bash">./test-api.sh --project myproject --env dev --only concurrency --parallel 30
-</code></pre>
-<h2 is-upgraded>durable functions の承認待ちワークフロー</h2>
-<p><code>infrastructure</code> でデプロイしたあと、ワークスペースのディレクトリでデモ用のユーザーを作成します。</p>
-<pre><code language="language-bash" class="language-bash">npm run stage:deploy:all -w workspaces/lambda-durable-functions-approval
-
-cd workspaces/lambda-durable-functions-approval
-./scripts/create-demo-users.sh &lt;DemoUserPoolId&gt; requester@example.com approver@example.com \
-  --profile ${PROJECT}-${ENV} --region ap-northeast-1
-</code></pre>
-<p><code>DemoWebUrl</code> を 2 つのブラウザで開き、申請者と承認者としてサインインします。<code>受付 → 承認待ち → 決定受信 → 完了</code> と進み、「自分で承認してみる」は 403、2 回目の決定は 409 になります。承認を待っている間、compute の課金は発生しません。コンソールの Durable executions タブでタイムラインを確認できます。</p>
-<p>確認が終わったら、待機中の実行を止めてから削除します。待機中の実行があると、関数の削除が待たされます。</p>
-<pre><code language="language-bash" class="language-bash">aws lambda list-durable-executions-by-function --function-name &#34;&lt;WorkflowFunctionName&gt;&#34; --statuses RUNNING
-aws lambda stop-durable-execution --durable-execution-arn &#34;&lt;arn&gt;&#34;
-cd ../.. &amp;&amp; npm run stage:destroy:all -w workspaces/lambda-durable-functions-approval
-</code></pre>
-<h2 is-upgraded>MicroVMs のサスペンドとレジューム</h2>
-<p>ベースイメージが <code>aws lambda-microvms list-managed-microvm-images</code> で確認できることを前提にします。</p>
-<pre><code language="language-bash" class="language-bash">cd infrastructure/workspaces/code-server-ec2-vs-lambda-microvms
-PROJECT=&lt;project&gt; ENV=dev npx cdk deploy &#39;**/Microvms&#39; --require-approval never
-
-export PROJECT=&lt;project&gt;
-./scripts/microvm-session.sh start --idle-seconds 120 --profile &lt;profile&gt;
-./scripts/microvm-session.sh connect --profile &lt;profile&gt;
-</code></pre>
-<p><code>http://localhost:8443</code> を開き、次のコマンドで取得したパスワードでログインします。</p>
-<pre><code language="language-bash" class="language-bash">aws secretsmanager get-secret-value --secret-id &lt;project&gt;-dev-code-server-microvms-password --query SecretString --output text
-</code></pre>
-<p>ファイルを作成してしばらく放置し、自動でサスペンドされたあとに再度アクセスすると、ファイルがそのまま残っています。検証ではサスペンド後の初回アクセスは 0.65 秒でした。</p>
-<p>終わったら <code>./scripts/microvm-session.sh stop --profile <profile></code> で停止し、スタックも削除します。</p>
 
 
       </google-codelab-step>
@@ -307,10 +250,10 @@ export PROJECT=&lt;project&gt;
       <google-codelab-step label="既存記事と実装例" duration="0">
         <p>サービスごとの解説記事は次のとおりです。</p>
 <ul>
-<li><a href="./lambda-overview.md" target="_blank">AWS Lambda 概要</a></li>
-<li><a href="./lambda-microvms-overview.md" target="_blank">AWS Lambda MicroVMs 概要</a></li>
-<li><a href="./lambda-web-adapter-overview.md" target="_blank">AWS Lambda Web Adapter (LWA) 概要</a></li>
-<li><a href="./lambda-durable-functions-overview.md" target="_blank">AWS Lambda durable functions 概要</a></li>
+<li><a href="https://zenn.dev/issy/articles/zenn-lambda-overview" target="_blank">AWS Lambda 概要</a></li>
+<li><a href="https://zenn.dev/issy/articles/zenn-lambda-microvms-overview" target="_blank">AWS Lambda MicroVMs 概要</a></li>
+<li><a href="https://zenn.dev/issy/articles/zenn-lambda-web-adapter-overview" target="_blank">AWS Lambda Web Adapter (LWA) 概要</a></li>
+<li><a href="https://zenn.dev/issy/articles/zenn-lambda-durable-functions-overview" target="_blank">AWS Lambda durable functions 概要</a></li>
 </ul>
 <p>Web Functions の詳細な検証は Zenn の <a href="https://zenn.dev/issy/articles/aws-lambda-web-functions-express" target="_blank">Lambda Web Functions を CDK でデプロイして、多重実行・スロットリング・リリースを検証した</a> にまとめています。</p>
 <p>CDK の実装は <a href="https://github.com/ishiharatma/aws-cdk-reference-architectures" target="_blank">aws-cdk-reference-architectures</a> にあります。</p>
@@ -364,19 +307,11 @@ export PROJECT=&lt;project&gt;
 
       </google-codelab-step>
     
-      <google-codelab-step label="Web 上の比較記事" duration="0">
+      <google-codelab-step label="参考情報" duration="0">
         <p>一次情報は公式の <a href="https://docs.aws.amazon.com/lambda/latest/dg/welcome.html" target="_blank">What is AWS Lambda?</a> の比較表です。Web Functions の背景は次のブログが参考になります。</p>
 <ul>
 <li><a href="https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/" target="_blank">Announcing AWS Lambda Web Functions</a></li>
 <li><a href="https://aws.amazon.com/blogs/compute/exploring-aws-lambda-web-functions-for-building-web-applications/" target="_blank">Exploring AWS Lambda Web Functions</a></li>
-</ul>
-<p>コミュニティの記事には次のものがあります。durable functions と Managed Instances を加えて 5 種類として整理した記事もあります。</p>
-<ul>
-<li><a href="https://qiita.com/maeda-kazutoshi/items/4674e080c2ce3d53c809" target="_blank">Lambdaが3種類になったみたいなので、全部試してみた</a>（Qiita、3 種類を実機で試した記事）</li>
-<li><a href="https://qiita.com/ymd65536/items/3bc00ba77b87808bda9b" target="_blank">AWS Lambda Web Functionsから考えるAWS Lambdaとは何なのか</a>（Qiita）</li>
-<li><a href="https://qiita.com/Doc-Tanukichi/items/0d62a69743f03f01a294" target="_blank">FaaS比較シリーズ #1</a>（Qiita）</li>
-<li><a href="https://builder.aws.com/content/3LKHlt0CjHOlkrS1lLEH9jdnzfX/which-aws-lambda-type-should-you-pick-in-2026" target="_blank">Which AWS Lambda Type Should You Pick in 2026?</a>（AWS Builder Center のコミュニティ投稿）</li>
-<li><a href="https://ranthebuilder.cloud/blog/what-is-aws-lambda-in-2026-5-flavors-explained/" target="_blank">What Is AWS Lambda in 2026? 5 Flavors Explained</a></li>
 </ul>
 
 
@@ -384,7 +319,7 @@ export PROJECT=&lt;project&gt;
     
       <google-codelab-step label="📖 まとめ" duration="0">
         <p>3 種類の違いは、呼び出し方と、状態とライフサイクルを誰が持つかに表れます。AWS のイベントで動かすなら Event Functions、HTTP サーバーをそのまま動かすなら Web Functions、セッションごとに隔離した環境が必要なら MicroVMs です。</p>
-<p>Event Functions は名前が変わっただけなので、既存の関数を移行する必要はありません。Web Functions は API Gateway をなくせるかどうかでコストの結論が変わるので、必要な機能を確認してから検討しましょう。</p>
+<p>Event Functions は名前が変わっただけなので、既存の関数はそのまま使えます。Web Functions は API Gateway をなくせるかどうかでコストの結論が変わるので、必要な機能を確認してから検討しましょう。</p>
 
 
       </google-codelab-step>

@@ -3,13 +3,13 @@
   "format": "html",
   "prefix": "https://storage.googleapis.com",
   "mainga": "G-01ZZ95D1K9",
-  "updated": "2026-11-11T13:23:32+09:00",
+  "updated": "2026-12-14T17:40:55+09:00",
   "id": "lambda-durable-functions-overview",
   "duration": 0,
   "title": "AWS Lambda durable functions",
   "authors": "ishr",
   "summary": "Summary",
-  "source": "C:\\git\\GitHub\\private\\aws-study\\claat_header\\..\\claat_lambda-durable-functions-overview.md",
+  "source": "C:\\git\\GitHub\\private\\aws-study\\claat_lambda-durable-functions-overview.md",
   "theme": "",
   "status": [
     "published"

@@ -61,7 +61,7 @@
       </google-codelab-step>
     
       <google-codelab-step label="AWS Lambda MicroVMs とは" duration="0">
-        <p>2026 年 6 月に発表された、Lambda の新しいコンピュートプリミティブです。ユーザーが実行するコードや AI エージェントが生成したコードなど、信頼できないコードを安全に隔離して実行するためのサンドボックス環境を、インフラ管理なしで提供します。2026 年 10 月に Web Functions が加わり、Lambda のプリミティブは Event Functions、Web Functions、MicroVMs の 3 種類になりました。違いは <a href="./lambda-event-vs-web-vs-microvms.md" target="_blank">AWS Lambda の 3 つのコンピュートプリミティブ比較</a> にまとめています。</p>
+        <p>2026 年 6 月に発表された、Lambda の新しい実行形態です。ユーザーが実行するコードや AI エージェントが生成したコードなど、信頼できないコードを安全に隔離して実行するためのサンドボックス環境を、インフラ管理なしで提供します。2026 年 10 月に Web Functions が加わり、Lambda の実行形態は Event Functions、Web Functions、MicroVMs の 3 種類になりました。違いは <a href="https://zenn.dev/issy/articles/zenn-lambda-event-vs-web-vs-microvms" target="_blank">AWS Lambda の 3 つの実行形態比較</a> にまとめています。</p>
 <p><a href="https://aws.amazon.com/lambda/lambda-microvms/" target="_blank">AWS Lambda MicroVMs サービス概要</a></p>
 <p><a href="https://docs.aws.amazon.com/lambda/latest/dg/lambda-microvms-guide.html" target="_blank">AWS Lambda MicroVMs ドキュメント</a></p>
 <p><a href="https://aws.amazon.com/blogs/compute/announcing-lambda-microvms-serverless-compute-environments-with-vm-level-isolation-and-near-instant-startup/" target="_blank">Announcing Lambda MicroVMs（AWS Compute Blog）</a></p>
@@ -73,8 +73,8 @@
     
       <google-codelab-step label="Event Functions の実行環境との違い" duration="0">
         <p>Event Functions（従来の Lambda 関数）は、リクエスト・レスポンス型の呼び出しモデルです。実行環境（Firecracker microVM）は同一関数の複数回の呼び出しで再利用されることがありますが、これはあくまで内部的な最適化であり、アプリケーション側が状態の保持をあてにできる設計にはなっていません。関数は基本的にステートレスなものとして書くべきものです。</p>
-<p>これに対して Lambda MicroVMs は、そもそもリクエスト・レスポンス型ではありません。ユーザー（あるいはセッション）ごとに 1 つの永続的な VM を起動し、その VM には専用の HTTPS エンドポイントが割り当てられます。アイドルポリシーを設定しておくと、アイドル状態が続いたときに自動でサスペンドされ、次のアクセス時にはメモリとディスクの状態を保持したまま高速に再開（レジューム）します。つまり、「関数を呼び出す」のではなく「セッション用の VM を持ち続ける」という発想の製品です。</p>
-<p>両者はいずれも Firecracker という同じ仮想化基盤を使っていますが、公開される API・ライフサイクル・利用シーンはまったく異なるため、別のサービス（プリミティブ）として提供されています。</p>
+<p>これに対して Lambda MicroVMs は、そもそもリクエスト・レスポンス型ではありません。ユーザー（あるいはセッション）ごとに 1 つの永続的な VM を起動し、その VM には専用の HTTPS エンドポイントが割り当てられます。アイドルポリシーを設定しておくと、アイドル状態が続いたときに自動でサスペンドされ、次のアクセス時にはメモリとディスクの状態を保持したまま高速に再開（レジューム）します。つまり、「関数を呼び出す」のではなく「セッション用の VM を持ち続ける」という発想のサービスです。</p>
+<p>両者はいずれも Firecracker という同じ仮想化基盤を使っていますが、公開される API・ライフサイクル・利用シーンはまったく異なるため、別の実行形態として提供されています。</p>
 
 
       </google-codelab-step>
@@ -127,7 +127,7 @@
         <p>生成 AI エージェント文脈で比較されることが多いのが Amazon Bedrock AgentCore Runtime です。</p>
 <ul>
 <li>AgentCore Runtime は、エージェントのデプロイ・セッションルーティング・スケーリング・通信プロトコル・認証などをマネージドで提供する、エージェント実行に特化したプラットフォームです。</li>
-<li>Lambda MicroVMs は、あくまで「VM そのもの」を提供する、より低レイヤーなコンピュートプリミティブです。どのユーザーにどの VM を割り当てるか、ライフサイクル管理、ルーティングなどは利用者側で実装する必要があります。その代わり VM 内で何を動かすかについての自由度が高く、任意のランタイムやツールチェーンを持ち込めます。</li>
+<li>Lambda MicroVMs は、あくまで「VM そのもの」を提供する、より低レイヤーな実行形態です。どのユーザーにどの VM を割り当てるか、ライフサイクル管理、ルーティングなどは利用者側で実装する必要があります。その代わり VM 内で何を動かすかについての自由度が高く、任意のランタイムやツールチェーンを持ち込めます。</li>
 </ul>
 <p>「エージェントの推論・オーケストレーションは AgentCore Runtime に任せ、生成されたコードの実行サンドボックスとして Lambda MicroVMs を使う」という組み合わせ方も考えられます。</p>
 
@@ -165,7 +165,7 @@
 <li>コンピュート: vCPU $0.0000276944 / 秒、メモリ $0.0000036667 / GB 秒</li>
 <li>スナップショット: 書き込み $0.0038 / GB、読み込み $0.00155 / GB、保管 $0.08 / GB-月</li>
 </ul>
-<p>コンピュートの単価自体は Fargate と比較すると高めですが、アイドル時間が長いワークロードほど、サスペンドによる課金停止の恩恵が大きくなり、実効コストの差は縮まります。「ステートフルであること」と「アイドル時間が発生すること」の両方が揃うワークロードで最もコストメリットが出やすい、という指摘があります。正確な料金は必ず <a href="https://aws.amazon.com/lambda/pricing/" target="_blank">AWS Lambda 料金ページ</a> で確認してください。</p>
+<p>コンピュートの単価自体は Fargate と比較すると高めですが、アイドル時間が長いワークロードほど、サスペンドによる課金停止の恩恵が大きくなり、実効コストの差は縮まります。「ステートフルであること」と「アイドル時間が発生すること」の両方が揃うワークロードで最もコストメリットが出やすくなります。正確な料金は必ず <a href="https://aws.amazon.com/lambda/pricing/" target="_blank">AWS Lambda 料金ページ</a> で確認してください。</p>
 
 
       </google-codelab-step>
@@ -210,7 +210,7 @@
       </google-codelab-step>
     
       <google-codelab-step label="📖 まとめ" duration="0">
-        <p>Lambda MicroVMs は、「関数を素早く呼び出す」という従来の Lambda の得意分野とは異なり、「信頼できないコードを、状態を保ちながら安全に、かつ高速に動かし続ける」というニーズに応える新しいプリミティブです。AI エージェントが生成したコードの実行基盤として設計されていますが、マルチテナント SaaS のユーザーサンドボックスなど、より広いユースケースにも応用できます。Event Functions、Web Functions、Fargate、AgentCore Runtime とは役割が異なるため、ワークロードの性質（ステートの有無、アイドル時間、必要な分離レベル）に応じて使い分けることが重要です。</p>
+        <p>Lambda MicroVMs は、「関数を素早く呼び出す」という従来の Lambda の得意分野とは異なり、「信頼できないコードを、状態を保ちながら安全に、かつ高速に動かし続ける」というニーズに応える新しい実行形態です。AI エージェントが生成したコードの実行基盤として設計されていますが、マルチテナント SaaS のユーザーサンドボックスなど、より広いユースケースにも応用できます。Event Functions、Web Functions、Fargate、AgentCore Runtime とは役割が異なるため、ワークロードの性質（ステートの有無、アイドル時間、必要な分離レベル）に応じて使い分けることが重要です。</p>
 
 
       </google-codelab-step>
