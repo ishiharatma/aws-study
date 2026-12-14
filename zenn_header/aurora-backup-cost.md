@@ -3,5 +3,5 @@ title: "Amazon Aurora のバックアップ課金を理解して保持期間を�
 emoji: "🧮"
 type: "tech" # tech: 技術記事 / idea: アイデア記事
 topics: ["aws", "aurora", "rds", "awsbackup", "cost"]
-published: false
+published: true
 ---
