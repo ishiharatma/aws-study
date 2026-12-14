@@ -42,7 +42,7 @@ emoji: "🌉"
 
 ## AWS Lambda Web Adapter とは
 
-AWS が GitHub の `aws` organization で公開している OSS ツールで、Express.js、Next.js、Flask、FastAPI、Spring Boot、ASP.NET、Laravel、Nginx などの既存の Web フレームワークで作られたアプリケーションを、コードをほとんど、あるいはまったく変更せずに AWS Lambda 上で動かせるようにするアダプタです。
+AWS が GitHub で公開している OSS ツールで、Express.js、Next.js、Flask、FastAPI、Spring Boot、ASP.NET、Laravel、Nginx などの既存の Web フレームワークで作られたアプリケーションを、コードをほとんど、あるいはまったく変更せずに AWS Lambda 上で動かせるようにするアダプタです。
 
 [aws/aws-lambda-web-adapter（GitHub）](https://github.com/aws/aws-lambda-web-adapter)
 
