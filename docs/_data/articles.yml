@@ -8,6 +8,14 @@
 # icon      : images/icons/64/ 配下のファイル名。アイコンがない場合は null
 
 # ========== 基礎 ==========
+- id: "aws-study-guide-2027"
+  title: "【SAP-C03対応】ゼロから目指す AWS 勉強完全ガイド 2027年度版"
+  created: "2026-12-23T19:40:00+09:00"
+  updated: ""
+  category: "basic"
+  icon: null
+  description: "AWSの基礎からSAA、SAP-C03の受験レベルまでを18分野の順番で学ぶ学習ガイド"
+
 - id: "aws-study-guide"
   title: "初心者はコレ！今日から始める AWS 勉強完全ガイド"
   created: "2022-11-24T23:52:21+09:00"
