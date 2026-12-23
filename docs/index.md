@@ -16,4 +16,4 @@ AWS ドキュメントなどを参照し作成しておりますが、記載の�
 
 ## 学習ロードマップ
 
-<img src="https://github.com/ishiharatma/aws-study/blob/main/aws-learing-loadmap.jpg?raw=true" />
+<a href="https://ishiharatma.github.io/aws-study/roadmap/"><img src="https://github.com/ishiharatma/aws-study/blob/main/images/aws-study-guide/roadmap-2027.png?raw=true" alt="AWS学習ロードマップ" /></a>

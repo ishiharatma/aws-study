@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS学習ロードマップ</title>
+<meta name="claude:search" content="AWSの基礎からSolutions Architect Professional（SAP-C03）合格レベルまでの学習順を、鉄道の路線図に見立てたロードマップ。18の駅（分野）を順にたどり、各サービスの解説記事を開いて学習済みを記録する。AWS公式アイコンの分野色を路線色に使った、白地と夜間表示の両対応デザイン。learning path, skill tree, metro map。">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11151a);--ink:light-dark(#161b22,#f1f3f5);--sub:light-dark(#525c68,#aab3bd);--line:light-dark(#d9dde2,#343c46);--basic:light-dark(#232f3e,#c3ccd6);--off:light-dark(#f2f3f4,#1c2229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.w{max-width:1272px;margin:auto;padding-inline:16px}
+a{color:inherit}h1,h2,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+:focus-visible{outline:3px solid #ed7100;outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;padding-block:32px 24px}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.1}header p{color:var(--sub);margin-top:8px}
+#next{display:block;border:2px solid var(--ink);border-radius:8px;padding:10px 18px;text-decoration:none;font-weight:700;line-height:1.4}
+#next small{display:block;font-size:13px;font-weight:400;color:var(--sub)}#next:hover{background:var(--ink);color:var(--bg)}#next:hover small{color:inherit}
+#phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px;align-items:end}#phases a{text-decoration:none;font-weight:700;line-height:1.35}#phases small{display:block;font-weight:400;font-size:13px;color:var(--sub)}#phases i{display:block;height:8px;margin-top:8px;background:linear-gradient(var(--ink) 0 0) 0/calc(var(--p)*1%) no-repeat var(--line)}
+.ph{position:relative;padding:0 0 26px 84px;font-size:clamp(24px,3.4vw,36px);font-weight:700;line-height:1.25}.ph small{display:block;font-size:15px;font-weight:400;color:var(--sub);margin-top:4px}.cp .ring{position:absolute;left:0;top:0;background:var(--ink)}.cp .ring b{background:var(--ink);color:var(--bg);font-size:14px}.cp::before{content:"";position:absolute;left:25px;top:28px;bottom:-28px;width:14px;background:var(--ink)}
+#map{position:relative;padding:12px 28px 0}#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stops{display:grid;position:relative;row-gap:26px}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;padding:0 4px 6px;border-radius:10px}
+.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);transition:transform .2s}
+.ring b{width:48px;height:48px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:20px}
+.st:hover .ring{transform:scale(1.12)}.end .ring{background:var(--ink)}.end .ring b{background:var(--ink);color:var(--bg);font-size:13px}
+.st strong{font-size:15px;line-height:1.35;margin-top:10px}.st small{font-size:13px;color:var(--sub)}
+.mini{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px;max-width:136px}.mini img,.mini i{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;background:var(--c);color:#fff;font-size:9px;font-weight:700;font-style:normal;line-height:1}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:36px 28px;padding-top:24px;border-top:2px solid var(--ink)}
+input[type=search]{flex:1 1 220px;font:inherit;height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:inherit}
+button{font:inherit;font-size:15px;height:44px;padding:0 16px;border:2px solid var(--line);border-radius:8px;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#list{position:relative}
+.stn{position:relative;padding:0 0 44px 84px;--w:14px}
+.stn::before{content:"";position:absolute;left:25px;top:28px;bottom:-28px;width:14px;background:var(--c)}
+.stn .no{position:absolute;left:0;top:0;width:64px;height:64px}.stn h2{font-size:clamp(20px,2.6vw,28px);line-height:1.3;padding-top:8px}
+.stn .cnt{color:var(--sub);font-size:15px;margin-bottom:14px}
+.track{position:absolute;left:0;top:64px;bottom:40px;width:64px;z-index:2;pointer-events:none}
+.train{position:sticky;top:46vh;width:34px;height:62px;margin-left:15px;border-radius:12px 12px 9px 9px;background:#f4f5f6;border:2px solid #161b22;box-shadow:inset 0 -14px #ed7100}
+.train::before{content:"";position:absolute;inset:7px 5px auto;height:18px;border-radius:5px 5px 2px 2px;background:#232f3e}
+.train::after{content:"";position:absolute;left:5px;right:5px;bottom:4px;height:5px;background:radial-gradient(circle at 3px 50%,#fff 2.5px,#0000 3px),radial-gradient(circle at calc(100% - 3px) 50%,#fff 2.5px,#0000 3px)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:0 12px;align-items:center;border-top:1px solid var(--line);padding:9px 0;min-height:66px}
+.it.t{grid-template-columns:minmax(0,1fr) 44px}
+.ic{width:44px;height:44px;border-radius:7px;display:grid;place-items:center;background:var(--c);color:#fff;font-weight:700;font-size:14px}
+.it label{font-weight:700;line-height:1.4;cursor:pointer;display:block}.it a{font-size:14px;display:inline-block;margin-right:12px;padding:3px 0;color:var(--sub);text-underline-offset:3px}.it a:hover{color:var(--ink)}
+.it input{appearance:none;width:44px;height:44px;margin:0;cursor:pointer;display:grid;place-items:center;border-radius:8px}
+.it input::before{content:"";width:26px;height:26px;border:2px solid var(--sub);border-radius:50%}
+.it input:checked::before{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='m5 11 4 4 8-8' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E")}
+.it.done label{color:var(--sub)}.it.old{grid-template-columns:auto minmax(0,1fr)}.old .ic,.old label{opacity:.6}.old label{cursor:default}.old .ic{filter:grayscale(1)}
+.note{font-size:13px;line-height:1.45;color:var(--sub)}
+.rel{margin-top:14px;font-size:15px}.rel a{display:inline-block;margin:0 18px 4px 0;padding:4px 0;text-underline-offset:3px}
+.goal{padding-left:84px;position:relative;min-height:64px;font-size:20px;font-weight:700;display:flex;align-items:center}.goal .ring{position:absolute;left:0;background:var(--ink)}.goal .ring b{background:var(--ink);color:var(--bg);font-size:13px}
+footer{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:40px;padding-block:24px 40px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+[hidden]{display:none!important}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.no{animation:arrive both linear;animation-timeline:view();animation-range:entry 0% cover 45%}@keyframes arrive{from{transform:scale(.72)}to{transform:none}}}}
+@media(max-width:600px){#map{padding-inline:14px}.stn,.goal,.ph{padding-left:62px}.stn .no,.goal .ring,.cp .ring{width:48px;height:48px}.cp .ring b{width:36px;height:36px}.cp::before{left:18px;width:12px}.stn .no b{width:36px;height:36px;font-size:16px}.stn::before{left:18px;width:12px}.stn h2{padding-top:4px}.train{margin-left:7px}.goal{min-height:48px}.goal .ring b{width:36px;height:36px}.mini img,.mini i{width:22px;height:22px;font-size:7px}.st strong{font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body>
+<div class="w"><header><div><h1>AWS学習ロードマップ</h1><p id="sum" aria-live="polite"></p></div><a id="next" href="#basic"></a></header>
+<nav id="phases" aria-label="学習段階"></nav>
+<nav id="map" aria-label="路線図"><svg aria-hidden="true"></svg><div id="stops"></div></nav>
+<div class="tools"><input type="search" id="q" placeholder="サービス名で探す" aria-label="サービス名で探す"><button data-f="all" aria-pressed="true">すべて</button><button data-f="todo" aria-pressed="false">未学習</button><button data-f="art" aria-pressed="false">記事あり</button></div>
+<p id="none" hidden>該当する項目はありません。検索語か絞り込みを変えてください。</p>
+<main><div id="list"><div class="track" aria-hidden="true"><div class="train"></div></div><ol id="secs"></ol><div class="goal"><span class="ring"><b>SAP</b></span>ゴール：Solutions Architect - Professional（SAP-C03）を受験</div></div></main>
+<footer><span>学習済みの記録は、このブラウザにだけ保存されます。</span><button id="reset">記録を消す</button></footer></div>
+<script>
+{
+const DATA=/*DATA*/,ICON=/*ICON*/,BASE='https://ishiharatma.github.io/aws-study/',KEY='aws-roadmap-done';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+let done=new Set,filter='all',undo=null;
+try{done=new Set(JSON.parse(localStorage.getItem(KEY))||[])}catch{}
+const PH=[['基礎','Cloud Practitionerの範囲を含む'],['アソシエイト','Solutions Architect - Associate（SAA）'],['プロフェッショナル','Solutions Architect - Professional（SAP）']];
+const live=s=>s.items.filter(i=>!i.old),all=DATA.flatMap(live);
+const link=a=>`<a href="${BASE+esc(a.id)}/index.html" target="_blank" rel="noopener">${esc(a.t)}</a>`;
+const pic=i=>i.icon?`<img class="ic" src="${ICON[i.icon]}" alt="">`:i.ab?`<span class="ic" aria-hidden="true">${esc(i.ab)}</span>`:'';
+const NODES=[{t:'START'},...DATA.filter(s=>s.ph<2),{t:'SAA'},...DATA.filter(s=>s.ph==2),{t:'SAP'}];
+$('#stops').innerHTML=NODES.map(s=>s.t?`<div class="st end"><span class="ring"><b>${s.t}</b></span>${s.t=='START'?'':'<strong>受験</strong>'}</div>`:`<a class="st" href="#${s.id}" data-s="${s.id}" style="--c:${s.c}"><span class="ring"><b>${DATA.indexOf(s)+1}</b></span><strong>${esc(s.short)}</strong><small></small><span class="mini">${[...new Set(s.items.filter(i=>(i.icon||i.ab)&&!i.old).map(i=>i.icon?`<img src="${ICON[i.icon]}" alt="">`:`<i aria-hidden="true">${esc(i.ab)}</i>`))].slice(0,8).join('')}</span></a>`).join('');
+$('#phases').innerHTML=PH.map(([a,b],n)=>`<a href="#${DATA.find(s=>s.ph==n).id}"><span>${a}</span><small></small><i></i></a>`).join('');
+$('#secs').innerHTML=DATA.map((s,n)=>(n&&DATA[n-1].ph==s.ph?'':`<li class="ph${s.ph==2?' cp':''}" data-ph="${s.ph}">${s.ph==2?'<span class="ring" aria-hidden="true"><b>SAA</b></span>':''}${PH[s.ph][0]}<small>${PH[s.ph][1]}</small></li>`)+`<li class="stn" id="${s.id}" style="--c:${s.c}"><span class="ring no" aria-hidden="true"><b>${n+1}</b></span><h2>${esc(s.name)}</h2><p class="cnt"></p><ul class="items">${s.items.map(i=>`<li class="it${i.old?' old':''}${i.icon||i.ab?'':' t'}" data-k="${i.k}">${pic(i)}<div><label ${i.old?'':`for="c-${i.k}"`}>${esc(i.n)}</label>${i.note?`<p class="note">${esc(i.note)}</p>`:''}${(i.a||[]).map(link).join('')}${i.u?`<a href="${esc(i.u)}" target="_blank" rel="noopener">AWS公式</a>`:''}</div>${i.old?'':`<input type="checkbox" id="c-${i.k}" title="学習済みにする">`}</li>`).join('')}</ul>${s.rel.length?`<p class="rel">${s.rel.map(link).join('')}</p>`:''}</li>`).join('');
+const paint=()=>{
+  for(const s of DATA){const l=live(s),d=l.filter(i=>done.has(i.k)).length,p=d/l.length*100;
+    const m=$(`.st[data-s="${s.id}"]`),e=document.getElementById(s.id);
+    m.style.setProperty('--p',p);e.style.setProperty('--p',p);m.querySelector('small').textContent=`${d} / ${l.length}`;e.querySelector('.cnt').textContent=`${l.length}項目中 ${d}項目を学習済み${s.dom?`　SAP-C03 ${s.dom}`:''}`}
+  PH.forEach((_,n)=>{const l=DATA.filter(s=>s.ph==n).flatMap(live),d=l.filter(i=>done.has(i.k)).length,a=$('#phases').children[n];a.style.setProperty('--p',d/l.length*100);a.querySelector('small').textContent=`${d} / ${l.length}項目`});
+  for(const i of all){const c=document.getElementById('c-'+i.k);c.checked=done.has(i.k);c.closest('.it').classList.toggle('done',c.checked)}
+  const d=all.filter(i=>done.has(i.k)).length,nx=all.find(i=>!done.has(i.k)),b=$('#next');
+  $('#sum').textContent=`全${DATA.length}駅、${all.length}項目のうち ${d}項目を学習済み`;
+  b.innerHTML=nx?`<small>次に学ぶ</small>${esc(nx.n)}`:'<small>おつかれさまでした</small>全項目を学習済み';
+  b.href='#'+(nx?DATA.find(s=>s.items.includes(nx)).id:'basic');
+  $('#reset').textContent=undo?'元に戻す':'記録を消す';
+  const q=$('#q').value.trim().toLowerCase();let hit=0;
+  for(const s of DATA){let v=0;for(const i of s.items){const ok=i.n.toLowerCase().includes(q)&&(filter=='all'||(filter=='todo'?!i.old&&!done.has(i.k):!!i.a));$(`[data-k="${i.k}"]`).hidden=!ok;v+=ok}document.getElementById(s.id).hidden=!v;hit+=v}
+  document.querySelectorAll('.ph').forEach(e=>e.hidden=filter!='all'||!!q);$('#none').hidden=!!hit;$('#list').hidden=!hit};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}paint()};
+$('#secs').addEventListener('change',e=>{const k=e.target.id.slice(2);e.target.checked?done.add(k):done.delete(k);undo=null;save()});
+$('#q').addEventListener('input',paint);
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x==b));paint()}));
+const clear=()=>{filter='all';$('#q').value='';document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f=='all'));paint()};
+document.querySelectorAll('.st[data-s],#next,#phases a').forEach(a=>a.addEventListener('click',clear));
+$('#reset').addEventListener('click',()=>{if(undo){done=undo;undo=null}else if(done.size){undo=done;done=new Set}save()});
+const draw=()=>{
+  const g=$('#stops'),W=g.clientWidth,cols=W>=900?7:3,el=[...g.children];
+  g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  el.forEach((e,i)=>{const r=Math.floor(i/cols),c=i%cols;e.style.gridRow=r+1;e.style.gridColumn=(r%2?cols-1-c:c)+1});
+  const box=$('#map').getBoundingClientRect(),pt=el.map(e=>{const r=e.getBoundingClientRect();return[r.left-box.left+r.width/2,r.top-box.top+32]});
+  const col=NODES.map(s=>s.c||'var(--ink)');
+  $('#map svg').innerHTML=pt.slice(1).map((b,i)=>{const a=pt[i];let d=`M${a}L${b}`;
+    if(Math.abs(a[1]-b[1])>9){const right=Math.floor(i/cols)%2==0,x=right?box.width-8:8,s=right?1:-1,r=22;d=`M${a}H${x-s*r}Q${x} ${a[1]} ${x} ${a[1]+r}V${b[1]-r}Q${x} ${b[1]} ${x-s*r} ${b[1]}H${b[0]}`}
+    return`<path d="${d}" fill="none" stroke="${col[i]}" stroke-width="14"/>`}).join('')};
+paint();draw();const ro=new ResizeObserver(draw);ro.observe($('#stops'));
+}
+</script></body></html>

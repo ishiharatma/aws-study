@@ -3,6 +3,8 @@
 
 ### サービス
 
+[AWS 勉強完全ガイド 2027年度版](/articles_base/aws-study-guide-2027.md)
+
 [AWS 勉強ガイド](/articles_base/aws-study-guide.md)
 
 [AWS 学習教材完全ガイド 2023 年最新版](/articles_base/aws-study-guide-2023.md)

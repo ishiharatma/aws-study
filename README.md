@@ -14,4 +14,8 @@ claat を使った Codelabs 形式ドキュメントは ⇒[GitHub Pages](https:
 
 ## 学習ロードマップ
 
-![loadmap](./aws-learing-loadmap.jpg)
+基礎から AWS Certified Solutions Architect - Professional（SAP-C03）の受験レベルまでを、18 分野の順番で学ぶロードマップです。図をクリックすると、解説記事を開いて学習済みを記録できるページが開きます。
+
+[![AWS学習ロードマップ](./images/aws-study-guide/roadmap-2027.png)](https://ishiharatma.github.io/aws-study/roadmap/)
+
+学習教材や受験の目安は [AWS 勉強完全ガイド 2027年度版](./articles_base/aws-study-guide-2027.md) にまとめています。

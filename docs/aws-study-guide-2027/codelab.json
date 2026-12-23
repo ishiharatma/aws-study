@@ -1,0 +1,24 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "G-01ZZ95D1K9",
+  "updated": "2026-12-23T10:38:30Z",
+  "id": "aws-study-guide-2027",
+  "duration": 0,
+  "title": "AWS 勉強完全ガイド 2027年度版",
+  "authors": "ishr",
+  "summary": "Summary",
+  "source": "claat_aws-study-guide-2027.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "aws"
+  ],
+  "tags": [
+    "awsstudyguide"
+  ],
+  "url": "aws-study-guide-2027"
+}
